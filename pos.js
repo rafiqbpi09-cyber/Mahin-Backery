@@ -300,11 +300,18 @@ const POS = {
     },
 
     completeSale() {
-        if (this.cart.length === 0) return;
+        if (this.cart.length === 0) {
+            showToast(window.i18n?.getCurrentLang() === 'bn' ? 'কার্টে কোনো পণ্য নেই' : 'Cart is empty', 'warning');
+            return;
+        }
 
-        const totals = this.updateTotals();
-        if (totals.grand <= 0 && totals.discount >= this.getSubtotal()) {
-            // allow free with full discount
+        let totals = this.updateTotals();
+
+        // Auto-fill paid = grand total if user left paid blank/zero (common POS UX)
+        const paidInput = document.getElementById('posPaid');
+        if (paidInput && (totals.paid === 0 || isNaN(totals.paid)) && totals.grand > 0) {
+            paidInput.value = totals.grand;
+            totals = this.updateTotals();
         }
 
         // Validate stock again
@@ -312,7 +319,8 @@ const POS = {
             const product = Products.getById(item.productId);
             const stock = product ? (Number(product.currentStock) || 0) : 0;
             if (item.qty > stock) {
-                showToast(`Not enough stock for ${item.name}`, 'error');
+                const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
+                showToast(lang === 'bn' ? `${item.name} এর পর্যাপ্ত স্টক নেই` : `Not enough stock for ${item.name}`, 'error');
                 return;
             }
         }
@@ -433,83 +441,230 @@ const POS = {
         this.renderCart();
         this.renderProducts();
 
-        // Show invoice
+        // Show professional memo
         this.showInvoice(sale);
 
         // Refresh other modules
         if (window.Dashboard) Dashboard.update();
         if (window.Products) Products.render();
 
-        showToast('Sale completed successfully!', 'success');
+        const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
+        showToast(lang === 'bn' ? 'বিক্রয় সম্পন্ন! মেমো তৈরি হয়েছে' : 'Sale completed! Memo created', 'success');
     },
 
+    /**
+     * Professional bilingual sales memo (মেমো)
+     * Supports on-screen preview, A4 print, thermal-style print, WhatsApp share
+     */
     showInvoice(sale) {
         const settings = Storage.initSettings();
         const content = document.getElementById('invoiceContent');
         if (!content) return;
 
-        const dateStr = new Date(sale.date).toLocaleString('en-GB', {
+        const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
+        const isBn = lang === 'bn';
+
+        const dateStr = new Date(sale.date).toLocaleString(isBn ? 'bn-BD' : 'en-GB', {
             day: '2-digit', month: 'short', year: 'numeric',
             hour: '2-digit', minute: '2-digit'
         });
 
+        const statusLabel = sale.status === 'due'
+            ? (isBn ? 'বাকি আছে' : 'DUE')
+            : (isBn ? 'পরিশোধিত' : 'PAID');
+        const statusClass = sale.status === 'due' ? 'memo-status-due' : 'memo-status-paid';
+
+        const L = {
+            memo: isBn ? 'বিক্রয় মেমো' : 'SALES MEMO',
+            memoNo: isBn ? 'মেমো নং' : 'Memo No',
+            date: isBn ? 'তারিখ' : 'Date',
+            customer: isBn ? 'গ্রাহক' : 'Customer',
+            payment: isBn ? 'পেমেন্ট' : 'Payment',
+            sl: isBn ? 'ক্রম' : '#',
+            product: isBn ? 'পণ্যের নাম' : 'Product',
+            qty: isBn ? 'পরিমাণ' : 'Qty',
+            rate: isBn ? 'দর' : 'Rate',
+            total: isBn ? 'মোট' : 'Total',
+            subtotal: isBn ? 'সাবটোটাল' : 'Subtotal',
+            discount: isBn ? 'ডিসকাউন্ট' : 'Discount',
+            grand: isBn ? 'সর্বমোট' : 'Grand Total',
+            paid: isBn ? 'পরিশোধিত' : 'Paid',
+            due: isBn ? 'বাকি' : 'Due',
+            change: isBn ? 'ফেরত' : 'Change',
+            thanks: isBn ? 'আবার আসবেন!' : 'Thank you! Visit again!',
+            signature: isBn ? 'বিক্রেতার স্বাক্ষর' : 'Seller Signature',
+            customerSign: isBn ? 'গ্রাহকের স্বাক্ষর' : 'Customer Signature',
+            items: isBn ? 'আইটেম' : 'Items'
+        };
+
+        const itemRows = sale.items.map((item, i) => `
+            <tr>
+                <td class="c">${i + 1}</td>
+                <td>${escapeHtml(item.name)}</td>
+                <td class="c">${item.qty}</td>
+                <td class="r">${Storage.formatCurrency(item.price)}</td>
+                <td class="r">${Storage.formatCurrency(item.total)}</td>
+            </tr>
+        `).join('');
+
+        const changeAmt = sale.changeAmount || Math.max(0, (sale.paidAmount || 0) - (sale.grandTotal || 0));
+
         content.innerHTML = `
-            <div class="invoice-paper" id="invoicePrintArea">
-                <div class="invoice-header">
-                    ${settings.logo ? `<img src="${settings.logo}" alt="Logo" style="max-height:60px;margin:0 auto 10px;display:block">` : ''}
-                    <h1>${escapeHtml(settings.bakeryName || 'Bakery')}</h1>
-                    <p>${escapeHtml(settings.address || '')}</p>
-                    <p>${escapeHtml(settings.phone || '')}${settings.email ? ' | ' + escapeHtml(settings.email) : ''}</p>
+            <div class="memo-toolbar no-print">
+                <button type="button" class="btn btn-primary btn-sm" id="btnMemoPrintA4" title="A4 Print">
+                    <i class="fas fa-print"></i> ${isBn ? 'প্রিন্ট (A4)' : 'Print A4'}
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnMemoPrintThermal" title="80mm Thermal">
+                    <i class="fas fa-receipt"></i> ${isBn ? 'থার্মাল রিসিট' : 'Thermal'}
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnMemoWhatsApp">
+                    <i class="fab fa-whatsapp"></i> WhatsApp
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnMemoCopy">
+                    <i class="fas fa-copy"></i> ${isBn ? 'কপি' : 'Copy'}
+                </button>
+            </div>
+
+            <div class="invoice-paper memo-paper" id="invoicePrintArea" data-print-mode="a4">
+                <div class="memo-top-bar"></div>
+                <div class="invoice-header memo-header">
+                    ${settings.logo ? `<img src="${settings.logo}" alt="Logo" class="memo-logo">` : `<div class="memo-logo-icon"><i class="fas fa-bread-slice"></i></div>`}
+                    <h1>${escapeHtml(settings.bakeryName || 'Mahin Foods')}</h1>
+                    <p class="memo-tagline">${escapeHtml(settings.address || '')}</p>
+                    <p class="memo-contact">
+                        ${settings.phone ? `<span><i class="fas fa-phone"></i> ${escapeHtml(settings.phone)}</span>` : ''}
+                        ${settings.email ? `<span><i class="fas fa-envelope"></i> ${escapeHtml(settings.email)}</span>` : ''}
+                    </p>
+                    <div class="memo-title-badge">${L.memo}</div>
                 </div>
-                <div class="invoice-meta">
-                    <div>
-                        <div><strong>Invoice:</strong> ${escapeHtml(sale.invoiceNo)}</div>
-                        <div><strong>Date:</strong> ${dateStr}</div>
+
+                <div class="memo-info-grid">
+                    <div class="memo-info-box">
+                        <div><span class="lbl">${L.memoNo}</span> <strong>${escapeHtml(sale.invoiceNo)}</strong></div>
+                        <div><span class="lbl">${L.date}</span> ${dateStr}</div>
                     </div>
-                    <div style="text-align:right">
-                        <div><strong>Customer:</strong> ${escapeHtml(sale.customerName)}</div>
-                        <div><strong>Payment:</strong> ${escapeHtml(sale.paymentMethod)}</div>
+                    <div class="memo-info-box right">
+                        <div><span class="lbl">${L.customer}</span> <strong>${escapeHtml(sale.customerName || (isBn ? 'নগদ গ্রাহক' : 'Walk-in'))}</strong></div>
+                        <div><span class="lbl">${L.payment}</span> ${escapeHtml(sale.paymentMethod || 'Cash')}</div>
+                        <div><span class="memo-status ${statusClass}">${statusLabel}</span></div>
                     </div>
                 </div>
-                <table class="invoice-table">
+
+                <table class="invoice-table memo-table">
                     <thead>
                         <tr>
-                            <th>#</th>
-                            <th>Product</th>
-                            <th class="text-right">Qty</th>
-                            <th class="text-right">Price</th>
-                            <th class="text-right">Total</th>
+                            <th class="c" style="width:40px">${L.sl}</th>
+                            <th>${L.product}</th>
+                            <th class="c" style="width:60px">${L.qty}</th>
+                            <th class="r" style="width:90px">${L.rate}</th>
+                            <th class="r" style="width:100px">${L.total}</th>
                         </tr>
                     </thead>
                     <tbody>
-                        ${sale.items.map((item, i) => `
-                            <tr>
-                                <td>${i + 1}</td>
-                                <td>${escapeHtml(item.name)}</td>
-                                <td class="text-right">${item.qty}</td>
-                                <td class="text-right">${Storage.formatCurrency(item.price)}</td>
-                                <td class="text-right">${Storage.formatCurrency(item.total)}</td>
-                            </tr>
-                        `).join('')}
+                        ${itemRows}
                     </tbody>
                 </table>
-                <div class="invoice-totals">
-                    <div class="row"><span>Subtotal</span><span>${Storage.formatCurrency(sale.subtotal)}</span></div>
-                    ${sale.discount > 0 ? `<div class="row"><span>Discount</span><span>- ${Storage.formatCurrency(sale.discount)}</span></div>` : ''}
-                    <div class="row grand"><span>Grand Total</span><span>${Storage.formatCurrency(sale.grandTotal)}</span></div>
-                    <div class="row"><span>Paid</span><span>${Storage.formatCurrency(sale.paidAmount)}</span></div>
-                    <div class="row"><span>Due</span><span>${Storage.formatCurrency(sale.dueAmount)}</span></div>
-                    ${(sale.changeAmount || Math.max(0, (sale.paidAmount||0)-(sale.grandTotal||0))) > 0
-                        ? `<div class="row" style="color:green"><span>Change / ফেরত</span><span>${Storage.formatCurrency(sale.changeAmount || Math.max(0, (sale.paidAmount||0)-(sale.grandTotal||0)))}</span></div>`
-                        : ''}
+
+                <div class="memo-bottom">
+                    <div class="memo-notes">
+                        <div class="memo-items-count">${L.items}: ${sale.items.length}</div>
+                        ${sale.discount > 0 ? `<div class="memo-discount-tag"><i class="fas fa-tag"></i> ${L.discount}: ${Storage.formatCurrency(sale.discount)}</div>` : ''}
+                    </div>
+                    <div class="invoice-totals memo-totals">
+                        <div class="row"><span>${L.subtotal}</span><span>${Storage.formatCurrency(sale.subtotal)}</span></div>
+                        ${sale.discount > 0 ? `<div class="row discount-row"><span>${L.discount}</span><span>− ${Storage.formatCurrency(sale.discount)}</span></div>` : ''}
+                        <div class="row grand"><span>${L.grand}</span><span>${Storage.formatCurrency(sale.grandTotal)}</span></div>
+                        <div class="row"><span>${L.paid}</span><span>${Storage.formatCurrency(sale.paidAmount)}</span></div>
+                        ${sale.dueAmount > 0 ? `<div class="row due-row"><span>${L.due}</span><span>${Storage.formatCurrency(sale.dueAmount)}</span></div>` : ''}
+                        ${changeAmt > 0 ? `<div class="row change-row"><span>${L.change}</span><span>${Storage.formatCurrency(changeAmt)}</span></div>` : ''}
+                    </div>
                 </div>
-                <div class="invoice-footer">
-                    ${escapeHtml(settings.invoiceFooter || 'Thank you for your purchase!')}
+
+                <div class="memo-signatures">
+                    <div class="sig-box">
+                        <div class="sig-line"></div>
+                        <span>${L.customerSign}</span>
+                    </div>
+                    <div class="sig-box">
+                        <div class="sig-line"></div>
+                        <span>${L.signature}</span>
+                    </div>
+                </div>
+
+                <div class="invoice-footer memo-footer">
+                    <p>${escapeHtml(settings.invoiceFooter || L.thanks)}</p>
+                    <p class="memo-soft">${escapeHtml(sale.invoiceNo)} · ${dateStr}</p>
                 </div>
             </div>
         `;
 
+        // Bind toolbar actions
+        const printA4 = () => {
+            const area = document.getElementById('invoicePrintArea');
+            if (area) area.dataset.printMode = 'a4';
+            document.body.classList.remove('print-thermal');
+            document.body.classList.add('print-a4');
+            setTimeout(() => window.print(), 50);
+        };
+        const printThermal = () => {
+            const area = document.getElementById('invoicePrintArea');
+            if (area) area.dataset.printMode = 'thermal';
+            document.body.classList.remove('print-a4');
+            document.body.classList.add('print-thermal');
+            setTimeout(() => window.print(), 50);
+        };
+        document.getElementById('btnMemoPrintA4')?.addEventListener('click', printA4);
+        document.getElementById('btnMemoPrintThermal')?.addEventListener('click', printThermal);
+        // Also wire header print button
+        const headerPrint = document.getElementById('btnPrintInvoice');
+        if (headerPrint) {
+            headerPrint.onclick = printA4;
+        }
+
+        document.getElementById('btnMemoWhatsApp')?.addEventListener('click', () => {
+            const text = this.buildMemoText(sale, settings, isBn);
+            window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+        });
+        document.getElementById('btnMemoCopy')?.addEventListener('click', async () => {
+            const text = this.buildMemoText(sale, settings, isBn);
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast(isBn ? 'মেমো কপি হয়েছে' : 'Memo copied', 'success');
+            } catch {
+                showToast(isBn ? 'কপি করা যায়নি' : 'Copy failed', 'error');
+            }
+        });
+
+        // Update modal title
+        const titleEl = document.querySelector('#invoiceModal .modal-header h2');
+        if (titleEl) titleEl.textContent = isBn ? 'বিক্রয় মেমো' : 'Sales Memo';
+
         document.getElementById('invoiceModal').classList.add('active');
+    },
+
+    buildMemoText(sale, settings, isBn) {
+        const lines = [];
+        lines.push(`*${settings.bakeryName || 'Bakery'}*`);
+        if (settings.phone) lines.push(settings.phone);
+        if (settings.address) lines.push(settings.address);
+        lines.push('────────────────');
+        lines.push(`${isBn ? 'মেমো' : 'Memo'}: ${sale.invoiceNo}`);
+        lines.push(`${isBn ? 'তারিখ' : 'Date'}: ${new Date(sale.date).toLocaleString()}`);
+        lines.push(`${isBn ? 'গ্রাহক' : 'Customer'}: ${sale.customerName || 'Walk-in'}`);
+        lines.push('────────────────');
+        sale.items.forEach((it, i) => {
+            lines.push(`${i + 1}. ${it.name}`);
+            lines.push(`   ${it.qty} × ${Storage.formatCurrency(it.price)} = ${Storage.formatCurrency(it.total)}`);
+        });
+        lines.push('────────────────');
+        lines.push(`${isBn ? 'সাবটোটাল' : 'Subtotal'}: ${Storage.formatCurrency(sale.subtotal)}`);
+        if (sale.discount > 0) lines.push(`${isBn ? 'ডিসকাউন্ট' : 'Discount'}: −${Storage.formatCurrency(sale.discount)}`);
+        lines.push(`*${isBn ? 'মোট' : 'Total'}: ${Storage.formatCurrency(sale.grandTotal)}*`);
+        lines.push(`${isBn ? 'পরিশোধ' : 'Paid'}: ${Storage.formatCurrency(sale.paidAmount)} (${sale.paymentMethod || 'Cash'})`);
+        if (sale.dueAmount > 0) lines.push(`${isBn ? 'বাকি' : 'Due'}: ${Storage.formatCurrency(sale.dueAmount)}`);
+        lines.push('────────────────');
+        lines.push(settings.invoiceFooter || (isBn ? 'আবার আসবেন!' : 'Thank you!'));
+        return lines.join('\n');
     },
 
     refresh() {

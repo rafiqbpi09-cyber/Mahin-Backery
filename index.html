@@ -491,8 +491,8 @@
                                 </div>
                             </div>
                             <button class="btn btn-primary btn-checkout" id="posCheckout" disabled>
-                                <i class="fas fa-check-circle"></i>
-                                <span data-i18n="completeSale">Complete Sale</span>
+                                <i class="fas fa-file-invoice"></i>
+                                <span data-i18n="completeSale">মেমো তৈরি / বিক্রয় সম্পন্ন</span>
                             </button>
                         </div>
                     </div>
@@ -1385,23 +1385,23 @@
 
 
 
-    <!-- ========== INVOICE MODAL ========== -->
+    <!-- ========== SALES MEMO / INVOICE MODAL ========== -->
     <div class="modal-overlay" id="invoiceModal">
         <div class="modal modal-lg">
             <div class="modal-header">
-                <h2 data-i18n="invoice">Invoice</h2>
+                <h2 data-i18n="invoice">বিক্রয় মেমো</h2>
                 <div class="invoice-actions">
-                    <button class="btn btn-secondary btn-sm" id="btnPrintInvoice">
-                        <i class="fas fa-print"></i> <span data-i18n="print">Print</span>
+                    <button class="btn btn-primary btn-sm" id="btnPrintInvoice">
+                        <i class="fas fa-print"></i> <span data-i18n="print">প্রিন্ট</span>
                     </button>
                     <button class="modal-close" data-close-modal="invoiceModal"><i class="fas fa-times"></i></button>
                 </div>
             </div>
             <div class="modal-body" id="invoiceContent">
-                <!-- Filled by JS -->
+                <!-- Filled by JS — professional memo -->
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-close-modal="invoiceModal" data-i18n="done">Done</button>
+                <button type="button" class="btn btn-secondary" data-close-modal="invoiceModal" data-i18n="done">বন্ধ করুন</button>
             </div>
         </div>
     </div>
