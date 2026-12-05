@@ -626,70 +626,96 @@ const POS = {
     },
 
     /**
-     * Print only the memo in a clean window — exactly 1 page (no sidebar/UI leak)
+     * Direct system print dialog via hidden iframe (no blank tab, 1 page only)
      */
     printMemoClean(sale, mode) {
         const area = document.getElementById('invoicePrintArea');
-        if (!area) return;
-        const isThermal = mode === 'thermal';
-        const html = area.outerHTML;
-        const w = window.open('', '_blank', 'noopener,noreferrer,width=800,height=900');
-        if (!w) {
-            showToast('Pop-up blocked — allow pop-ups to print', 'warning');
+        if (!area) {
+            showToast('Memo not ready', 'error');
             return;
         }
-        w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${sale.invoiceNo || 'Memo'}</title>
+        const isThermal = mode === 'thermal';
+        const html = area.outerHTML;
+        const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
+
+        // Remove old print iframe if any
+        const old = document.getElementById('memoPrintFrame');
+        if (old) old.remove();
+
+        const iframe = document.createElement('iframe');
+        iframe.id = 'memoPrintFrame';
+        iframe.setAttribute('aria-hidden', 'true');
+        iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;';
+        document.body.appendChild(iframe);
+
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+        doc.open();
+        doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${sale.invoiceNo || 'Memo'}</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: 'Hind Siliguri', 'Segoe UI', system-ui, sans-serif;
     color: #1a1a1a;
     background: #fff;
-    ${isThermal ? 'width: 80mm; max-width: 80mm; margin: 0 auto; font-size: 11px;' : 'padding: 12mm 14mm;'}
+    ${isThermal ? 'width: 80mm; max-width: 80mm; margin: 0 auto; font-size: 11px;' : 'padding: 10mm 12mm;'}
   }
   .memo-toolbar, .no-print { display: none !important; }
-  .memo-paper, .invoice-paper { border: none; padding: ${isThermal ? '4mm' : '0'}; }
-  .memo-top-bar { height: 4px; background: linear-gradient(90deg,#d4a373,#e9c46a,#d4a373); margin-bottom: 12px; }
-  .memo-header, .invoice-header { text-align: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 2px solid #d4a373; }
-  .memo-header h1, .invoice-header h1 { font-size: ${isThermal ? '14px' : '1.4rem'}; margin-bottom: 4px; }
-  .memo-logo-icon { width: 40px; height: 40px; margin: 0 auto 6px; border-radius: 10px; background: #f5e6d3; display: flex; align-items: center; justify-content: center; }
-  .memo-tagline, .memo-contact { font-size: ${isThermal ? '10px' : '0.85rem'}; color: #555; }
-  .memo-title-badge { display: inline-block; margin-top: 8px; padding: 3px 12px; background: #2c1810; color: #fff; font-size: 0.72rem; font-weight: 700; border-radius: 16px; letter-spacing: 0.08em; }
-  .memo-info-grid { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: ${isThermal ? '10px' : '0.88rem'}; }
+  .memo-paper, .invoice-paper { border: none !important; padding: ${isThermal ? '3mm' : '0'} !important; box-shadow: none !important; }
+  .memo-top-bar { height: 3px; background: linear-gradient(90deg,#d4a373,#e9c46a,#d4a373); margin-bottom: 10px; }
+  .memo-header, .invoice-header { text-align: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid #d4a373; }
+  .memo-header h1, .invoice-header h1 { font-size: ${isThermal ? '13px' : '1.35rem'}; margin-bottom: 3px; color: #2c1810; }
+  .memo-logo-icon { width: 36px; height: 36px; margin: 0 auto 4px; border-radius: 8px; background: #f5e6d3; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+  .memo-tagline, .memo-contact { font-size: ${isThermal ? '9px' : '0.82rem'}; color: #555; }
+  .memo-title-badge { display: inline-block; margin-top: 6px; padding: 2px 10px; background: #2c1810; color: #fff; font-size: 0.7rem; font-weight: 700; border-radius: 14px; }
+  .memo-info-grid { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: ${isThermal ? '9px' : '0.85rem'}; }
   .memo-info-box .lbl { color: #888; margin-right: 4px; }
   .memo-info-box.right { text-align: right; }
-  .memo-status { display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 700; }
+  .memo-status { display: inline-block; margin-top: 2px; padding: 1px 7px; border-radius: 8px; font-size: 0.68rem; font-weight: 700; }
   .memo-status-paid { background: #e6f6ec; color: #1b7a3d; }
   .memo-status-due { background: #fdecea; color: #c0392b; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: ${isThermal ? '10px' : '0.88rem'}; }
-  th { background: #f8f5f0; padding: ${isThermal ? '4px 3px' : '8px'}; text-align: left; border-bottom: 2px solid #e8dfd3; font-size: 0.72rem; text-transform: uppercase; }
-  td { padding: ${isThermal ? '4px 3px' : '8px'}; border-bottom: 1px solid #f0e9df; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: ${isThermal ? '9px' : '0.85rem'}; }
+  th { background: #f8f5f0; padding: ${isThermal ? '3px 2px' : '7px'}; text-align: left; border-bottom: 2px solid #e8dfd3; font-size: 0.7rem; text-transform: uppercase; }
+  td { padding: ${isThermal ? '3px 2px' : '7px'}; border-bottom: 1px solid #f0e9df; }
   .c { text-align: center; } .r, .text-right { text-align: right; }
-  .memo-bottom { display: flex; justify-content: space-between; gap: 16px; margin-top: 6px; }
-  .memo-totals, .invoice-totals { margin-left: auto; width: ${isThermal ? '100%' : '240px'}; font-size: ${isThermal ? '11px' : '0.9rem'}; }
-  .memo-totals .row, .invoice-totals .row { display: flex; justify-content: space-between; padding: 3px 0; }
-  .memo-totals .row.grand, .invoice-totals .row.grand { font-size: ${isThermal ? '12px' : '1.1rem'}; font-weight: 700; border-top: 2px solid #2c1810; margin-top: 4px; padding-top: 6px; }
+  .memo-bottom { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
+  .memo-totals, .invoice-totals { margin-left: auto; width: ${isThermal ? '100%' : '230px'}; font-size: ${isThermal ? '10px' : '0.88rem'}; }
+  .memo-totals .row, .invoice-totals .row { display: flex; justify-content: space-between; padding: 2px 0; }
+  .memo-totals .row.grand, .invoice-totals .row.grand { font-size: ${isThermal ? '11px' : '1.08rem'}; font-weight: 700; border-top: 2px solid #2c1810; margin-top: 3px; padding-top: 5px; }
   .discount-row, .due-row { color: #c0392b; }
   .change-row { color: #1b7a3d; }
-  .memo-signatures { display: flex; justify-content: space-between; gap: 24px; margin-top: ${isThermal ? '14px' : '24px'}; }
-  .sig-box { flex: 1; text-align: center; font-size: 0.75rem; color: #888; }
-  .sig-line { border-top: 1px solid #ccc; margin: 0 auto 4px; width: 80%; padding-top: ${isThermal ? '14px' : '24px'}; }
-  .memo-footer, .invoice-footer { text-align: center; margin-top: 14px; padding-top: 10px; border-top: 1px dashed #e8dfd3; font-size: 0.8rem; color: #666; }
-  .memo-soft { font-size: 0.7rem; color: #aaa; margin-top: 3px; }
-  @page { margin: ${isThermal ? '2mm' : '10mm'}; ${isThermal ? 'size: 80mm auto;' : ''} }
-  @media print {
-    body { ${isThermal ? 'width: 80mm;' : ''} }
-  }
+  .memo-signatures { display: flex; justify-content: space-between; gap: 20px; margin-top: ${isThermal ? '12px' : '20px'}; }
+  .sig-box { flex: 1; text-align: center; font-size: 0.72rem; color: #888; }
+  .sig-line { border-top: 1px solid #ccc; margin: 0 auto 4px; width: 75%; padding-top: ${isThermal ? '12px' : '20px'}; }
+  .memo-footer, .invoice-footer { text-align: center; margin-top: 12px; padding-top: 8px; border-top: 1px dashed #e8dfd3; font-size: 0.78rem; color: #666; }
+  .memo-soft { font-size: 0.68rem; color: #aaa; margin-top: 2px; }
+  @page { margin: ${isThermal ? '2mm' : '8mm'}; }
 </style>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-</head><body>${html}
-<script>
-  window.onload = function() {
-    setTimeout(function(){ window.print(); }, 200);
-  };
-</script>
-</body></html>`);
-        w.document.close();
+</head><body>${html}</body></html>`);
+        doc.close();
+
+        const triggerPrint = () => {
+            try {
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+            } catch (e) {
+                console.error(e);
+                showToast(lang === 'bn' ? 'প্রিন্ট খোলা যায়নি' : 'Could not open print', 'error');
+            }
+            // cleanup after print dialog closes
+            setTimeout(() => {
+                const f = document.getElementById('memoPrintFrame');
+                if (f) f.remove();
+            }, 60000);
+        };
+
+        // Wait for iframe content to be ready, then open system print dialog
+        if (iframe.contentWindow.document.readyState === 'complete') {
+            setTimeout(triggerPrint, 150);
+        } else {
+            iframe.onload = () => setTimeout(triggerPrint, 150);
+            // fallback
+            setTimeout(triggerPrint, 400);
+        }
     },
 
     buildMemoText(sale, settings, isBn) {
