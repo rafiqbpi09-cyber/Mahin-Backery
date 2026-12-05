@@ -129,14 +129,15 @@ const POS = {
         grid.innerHTML = products.map(p => {
             const stock = Number(p.currentStock) || 0;
             const min = Number(p.minStock) || 0;
+            const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
             let stockClass = '';
-            let stockText = `Stock: ${stock}`;
+            let stockText = lang === 'bn' ? `স্টক: ${stock}` : `Stock: ${stock}`;
             if (stock <= 0) {
                 stockClass = 'out';
-                stockText = 'Out of stock';
+                stockText = lang === 'bn' ? 'স্টক শেষ' : 'Out of stock';
             } else if (stock <= min) {
                 stockClass = 'low';
-                stockText = `Low: ${stock}`;
+                stockText = lang === 'bn' ? `কম: ${stock}` : `Low: ${stock}`;
             }
 
             let img = `<i class="fas fa-cookie-bite"></i>`;
@@ -161,7 +162,8 @@ const POS = {
 
         const stock = Number(product.currentStock) || 0;
         if (stock <= 0) {
-            showToast('Product is out of stock', 'warning');
+            const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
+            showToast(lang === 'bn' ? 'পণ্যের স্টক শেষ' : 'Product is out of stock', 'warning');
             return;
         }
 

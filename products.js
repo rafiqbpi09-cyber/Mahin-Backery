@@ -401,57 +401,66 @@ const Products = {
     },
 
     seedFactoryProducts() {
+        // Realistic BD bakery prices (BDT) + starting stock
         const catalog = [
-            { name: 'ছোট মধু বন', category: 'Bun', unit: 'pcs' },
-            { name: 'হাফ পাউন্ড', category: 'Bread', unit: 'pcs' },
-            { name: 'ফুল পাউন্ড', category: 'Bread', unit: 'pcs' },
-            { name: 'বড় রুটি', category: 'Bread', unit: 'pcs' },
-            { name: 'নান রুটি', category: 'Bread', unit: 'pcs' },
-            { name: 'বাটার বন', category: 'Bun', unit: 'pcs' },
-            { name: 'লতা রুটি', category: 'Bread', unit: 'pcs' },
-            { name: 'চায়না বন', category: 'Bun', unit: 'pcs' },
-            { name: 'মেঘরাজ বন', category: 'Bun', unit: 'pcs' },
-            { name: 'বড় মধু বন', category: 'Bun', unit: 'pcs' },
-            { name: 'টপ কেক', category: 'Cake', unit: 'pcs' },
-            { name: 'নোনতা কেক', category: 'Cake', unit: 'pcs' },
-            { name: 'রিং কেক', category: 'Cake', unit: 'pcs' },
-            { name: 'কোনা কেক', category: 'Cake', unit: 'pcs' },
-            { name: '১ পাউন্ড কেক', category: 'Cake', unit: 'pcs' },
-            { name: 'মিল্ক কোয়াটার', category: 'Cake', unit: 'pcs' },
-            { name: 'পাঁচ পাউন্ড কেক', category: 'Cake', unit: 'pcs' },
-            { name: 'পাম কেক', category: 'Cake', unit: 'pcs' },
-            { name: 'রিম বক্স', category: 'Cake', unit: 'box' },
-            { name: 'বক্স কেক', category: 'Cake', unit: 'box' },
-            { name: 'বিস্কুট (৩০)', category: 'Biscuit', unit: 'pack' },
-            { name: 'বিস্কুট (৪০)', category: 'Biscuit', unit: 'pack' },
-            { name: 'বিস্কুট (৪৫)', category: 'Biscuit', unit: 'pack' },
-            { name: 'বিস্কুট (৫০)', category: 'Biscuit', unit: 'pack' },
-            { name: 'বিস্কুট (১০০)', category: 'Biscuit', unit: 'pack' },
-            { name: 'পার্ল টোস্ট', category: 'Toast', unit: 'pcs' },
-            { name: 'স্পেশাল টোস্ট ৪০০গ্রাম', category: 'Toast', unit: 'pcs' },
-            { name: 'পিংগার টোস্ট', category: 'Toast', unit: 'pcs' },
-            { name: 'বাটার টোস্ট', category: 'Toast', unit: 'pcs' },
-            { name: 'চিকুন টোস্ট', category: 'Toast', unit: 'pcs' },
-            { name: 'লাঠি টোস্ট', category: 'Toast', unit: 'pcs' },
-            { name: 'LOCAL BISCUIT', category: 'Biscuit', unit: 'pack' },
-            { name: '১ নং জেলিস', category: 'Snacks', unit: 'pcs' },
-            { name: '২ নং জেলিস', category: 'Snacks', unit: 'pcs' },
-            { name: 'পেটিস', category: 'Snacks', unit: 'pcs' },
-            { name: 'মিস্টি', category: 'Snacks', unit: 'pcs' },
-            { name: 'ফুট/চানাচুর (৮০)', category: 'Snacks', unit: 'pack' },
-            { name: 'চায়না টোস্ট (১০০)', category: 'Toast', unit: 'pack' },
-            { name: 'চায়না টোস্ট (৫০)', category: 'Toast', unit: 'pack' },
-            { name: 'LOCAL TOAST', category: 'Toast', unit: 'pcs' }
+            { name: 'ছোট মধু বন', category: 'Bun', unit: 'pcs', purchase: 8, sell: 12, stock: 80 },
+            { name: 'হাফ পাউন্ড', category: 'Bread', unit: 'pcs', purchase: 25, sell: 35, stock: 60 },
+            { name: 'ফুল পাউন্ড', category: 'Bread', unit: 'pcs', purchase: 45, sell: 60, stock: 50 },
+            { name: 'বড় রুটি', category: 'Bread', unit: 'pcs', purchase: 30, sell: 40, stock: 40 },
+            { name: 'নান রুটি', category: 'Bread', unit: 'pcs', purchase: 18, sell: 25, stock: 45 },
+            { name: 'বাটার বন', category: 'Bun', unit: 'pcs', purchase: 12, sell: 18, stock: 70 },
+            { name: 'লতা রুটি', category: 'Bread', unit: 'pcs', purchase: 22, sell: 30, stock: 35 },
+            { name: 'চায়না বন', category: 'Bun', unit: 'pcs', purchase: 10, sell: 15, stock: 90 },
+            { name: 'মেঘরাজ বন', category: 'Bun', unit: 'pcs', purchase: 14, sell: 20, stock: 55 },
+            { name: 'বড় মধু বন', category: 'Bun', unit: 'pcs', purchase: 15, sell: 22, stock: 50 },
+            { name: 'টপ কেক', category: 'Cake', unit: 'pcs', purchase: 35, sell: 50, stock: 25 },
+            { name: 'নোনতা কেক', category: 'Cake', unit: 'pcs', purchase: 40, sell: 55, stock: 20 },
+            { name: 'রিং কেক', category: 'Cake', unit: 'pcs', purchase: 30, sell: 45, stock: 30 },
+            { name: 'কোনা কেক', category: 'Cake', unit: 'pcs', purchase: 28, sell: 40, stock: 28 },
+            { name: '১ পাউন্ড কেক', category: 'Cake', unit: 'pcs', purchase: 180, sell: 250, stock: 12 },
+            { name: 'মিল্ক কোয়াটার', category: 'Cake', unit: 'pcs', purchase: 60, sell: 85, stock: 18 },
+            { name: 'পাঁচ পাউন্ড কেক', category: 'Cake', unit: 'pcs', purchase: 800, sell: 1100, stock: 5 },
+            { name: 'পাম কেক', category: 'Cake', unit: 'pcs', purchase: 45, sell: 65, stock: 22 },
+            { name: 'রিম বক্স', category: 'Cake', unit: 'box', purchase: 120, sell: 160, stock: 15 },
+            { name: 'বক্স কেক', category: 'Cake', unit: 'box', purchase: 150, sell: 200, stock: 10 },
+            { name: 'বিস্কুট (৩০)', category: 'Biscuit', unit: 'pack', purchase: 20, sell: 30, stock: 100 },
+            { name: 'বিস্কুট (৪০)', category: 'Biscuit', unit: 'pack', purchase: 28, sell: 40, stock: 80 },
+            { name: 'বিস্কুট (৪৫)', category: 'Biscuit', unit: 'pack', purchase: 32, sell: 45, stock: 70 },
+            { name: 'বিস্কুট (৫০)', category: 'Biscuit', unit: 'pack', purchase: 35, sell: 50, stock: 60 },
+            { name: 'বিস্কুট (১০০)', category: 'Biscuit', unit: 'pack', purchase: 65, sell: 90, stock: 40 },
+            { name: 'পার্ল টোস্ট', category: 'Toast', unit: 'pcs', purchase: 40, sell: 55, stock: 35 },
+            { name: 'স্পেশাল টোস্ট ৪০০গ্রাম', category: 'Toast', unit: 'pcs', purchase: 55, sell: 75, stock: 25 },
+            { name: 'পিংগার টোস্ট', category: 'Toast', unit: 'pcs', purchase: 35, sell: 50, stock: 30 },
+            { name: 'বাটার টোস্ট', category: 'Toast', unit: 'pcs', purchase: 45, sell: 60, stock: 28 },
+            { name: 'চিকুন টোস্ট', category: 'Toast', unit: 'pcs', purchase: 38, sell: 52, stock: 32 },
+            { name: 'লাঠি টোস্ট', category: 'Toast', unit: 'pcs', purchase: 30, sell: 42, stock: 40 },
+            { name: 'LOCAL BISCUIT', category: 'Biscuit', unit: 'pack', purchase: 25, sell: 35, stock: 50 },
+            { name: '১ নং জেলিস', category: 'Snacks', unit: 'pcs', purchase: 12, sell: 18, stock: 60 },
+            { name: '২ নং জেলিস', category: 'Snacks', unit: 'pcs', purchase: 15, sell: 22, stock: 55 },
+            { name: 'পেটিস', category: 'Snacks', unit: 'pcs', purchase: 18, sell: 25, stock: 45 },
+            { name: 'মিস্টি', category: 'Snacks', unit: 'pcs', purchase: 10, sell: 15, stock: 70 },
+            { name: 'ফুট/চানাচুর (৮০)', category: 'Snacks', unit: 'pack', purchase: 20, sell: 30, stock: 40 },
+            { name: 'চায়না টোস্ট (১০০)', category: 'Toast', unit: 'pack', purchase: 70, sell: 95, stock: 20 },
+            { name: 'চায়না টোস্ট (৫০)', category: 'Toast', unit: 'pack', purchase: 40, sell: 55, stock: 30 },
+            { name: 'LOCAL TOAST', category: 'Toast', unit: 'pcs', purchase: 32, sell: 45, stock: 35 }
         ];
 
         let categories = Categories.getAll();
-        const needed = ['Bread', 'Bun', 'Cake', 'Biscuit', 'Toast', 'Snacks'];
+        const needed = [
+            { name: 'Bread', nameBn: 'রুটি' },
+            { name: 'Bun', nameBn: 'বান' },
+            { name: 'Cake', nameBn: 'কেক' },
+            { name: 'Biscuit', nameBn: 'বিস্কুট' },
+            { name: 'Toast', nameBn: 'টোস্ট' },
+            { name: 'Snacks', nameBn: 'স্ন্যাকস' }
+        ];
         let catChanged = false;
-        needed.forEach(name => {
+        needed.forEach(({ name, nameBn }) => {
             if (!categories.find(c => c.name === name)) {
                 categories.push({
                     id: Storage.generateId('cat'),
                     name,
+                    nameBn,
                     status: 'active',
                     createdAt: new Date().toISOString()
                 });
@@ -466,6 +475,7 @@ const Products = {
         let products = this.getAll();
         const existingNames = new Set(products.map(p => (p.name || '').trim().toLowerCase()));
         let added = 0;
+        let updated = 0;
         const now = new Date().toISOString();
 
         catalog.forEach((item, i) => {
@@ -475,6 +485,14 @@ const Products = {
                 if (idx !== -1) {
                     products[idx].isFactory = true;
                     products[idx].source = 'factory';
+                    // Fill missing prices/stock for previously zeroed factory items
+                    if (!products[idx].sellingPrice || Number(products[idx].sellingPrice) === 0) {
+                        products[idx].purchasePrice = item.purchase;
+                        products[idx].sellingPrice = item.sell;
+                        products[idx].currentStock = item.stock;
+                        products[idx].minStock = Math.max(5, Math.round(item.stock * 0.15));
+                        updated++;
+                    }
                 }
                 return;
             }
@@ -485,10 +503,10 @@ const Products = {
                 categoryId: catMap[item.category] || null,
                 categoryName: item.category,
                 unit: item.unit || 'pcs',
-                purchasePrice: 0,
-                sellingPrice: 0,
-                currentStock: 0,
-                minStock: 10,
+                purchasePrice: item.purchase || 0,
+                sellingPrice: item.sell || 0,
+                currentStock: item.stock || 0,
+                minStock: Math.max(5, Math.round((item.stock || 10) * 0.15)),
                 expiryDate: null,
                 image: null,
                 status: 'active',
@@ -501,7 +519,9 @@ const Products = {
         });
 
         Storage.saveData(Storage.KEYS.PRODUCTS, products);
-        if (added > 0) console.log('Factory catalog seeded:', added);
+        if (added > 0 || updated > 0) {
+            console.log('Factory catalog seeded:', added, 'updated:', updated);
+        }
     }
 
 };

@@ -38,6 +38,7 @@ const Settings = {
             document.getElementById('importFileInput')?.click();
         });
         document.getElementById('importFileInput')?.addEventListener('change', (e) => this.importData(e));
+        document.getElementById('btnLoadDemo')?.addEventListener('click', () => this.loadDemoData());
         document.getElementById('btnClearData')?.addEventListener('click', () => this.clearAllData());
 
         document.getElementById('btnFirebaseSave')?.addEventListener('click', () => this.saveFirebaseConfig());
@@ -189,6 +190,123 @@ const Settings = {
         reader.readAsText(file);
     },
 
+    loadDemoData() {
+        const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
+        const msg = lang === 'bn'
+            ? 'ডেমো ডেটা লোড হবে (কাস্টমার, সাপ্লায়ার, কিছু বিক্রয়)। চালিয়ে যাবেন?'
+            : 'Load demo data (customers, suppliers, sample sales). Continue?';
+
+        document.getElementById('confirmMessage').textContent = msg;
+        Categories.deleteCallback = () => {
+            // Ensure factory products with prices/stock
+            if (window.Products && Products.seedFactoryProducts) {
+                Products.seedFactoryProducts();
+            }
+
+            // Sample customers
+            let customers = Storage.getArray(Storage.KEYS.CUSTOMERS);
+            const demoCustomers = [
+                { name: 'করিম ভাই', mobile: '01711111111', address: 'মিরপুর, ঢাকা', due: 0 },
+                { name: 'রহিম স্টোর', mobile: '01822222222', address: 'মোহাম্মদপুর', due: 150 },
+                { name: 'আল-আমিন শপ', mobile: '01933333333', address: 'গুলশান', due: 0 },
+                { name: 'Walk-in Regular', mobile: '01644444444', address: 'ধানমন্ডি', due: 50 }
+            ];
+            const existingMobiles = new Set(customers.map(c => c.mobile));
+            demoCustomers.forEach(c => {
+                if (!existingMobiles.has(c.mobile)) {
+                    customers.push({
+                        id: Storage.generateId('cus'),
+                        name: c.name,
+                        mobile: c.mobile,
+                        address: c.address,
+                        email: '',
+                        dueAmount: c.due,
+                        totalPurchased: 0,
+                        status: 'active',
+                        createdAt: new Date().toISOString()
+                    });
+                }
+            });
+            Storage.saveData(Storage.KEYS.CUSTOMERS, customers);
+
+            // Sample suppliers
+            let suppliers = Storage.getArray(Storage.KEYS.SUPPLIERS);
+            const demoSuppliers = [
+                { name: 'ঢাকা ফ্লাওয়ার মিল', mobile: '01755555555', address: 'সাভার' },
+                { name: 'সুইট সুগার ট্রেডার্স', mobile: '01866666666', address: 'নারায়ণগঞ্জ' }
+            ];
+            const existingSup = new Set(suppliers.map(s => s.mobile));
+            demoSuppliers.forEach(s => {
+                if (!existingSup.has(s.mobile)) {
+                    suppliers.push({
+                        id: Storage.generateId('sup'),
+                        name: s.name,
+                        mobile: s.mobile,
+                        address: s.address,
+                        email: '',
+                        dueAmount: 0,
+                        status: 'active',
+                        createdAt: new Date().toISOString()
+                    });
+                }
+            });
+            Storage.saveData(Storage.KEYS.SUPPLIERS, suppliers);
+
+            // Sample sales (last few days) from products with stock
+            const products = Storage.getArray(Storage.KEYS.PRODUCTS).filter(p => Number(p.sellingPrice) > 0);
+            let sales = Storage.getArray(Storage.KEYS.SALES);
+            if (sales.length < 5 && products.length > 0) {
+                const today = new Date();
+                for (let d = 0; d < 5; d++) {
+                    const date = new Date(today);
+                    date.setDate(date.getDate() - d);
+                    const p = products[d % products.length];
+                    const qty = 2 + (d % 4);
+                    const total = qty * Number(p.sellingPrice);
+                    sales.push({
+                        id: Storage.generateId('sale'),
+                        invoiceNo: 'INV-' + date.toISOString().slice(0, 10).replace(/-/g, '') + '-' + (d + 1),
+                        customerId: customers[d % customers.length]?.id || null,
+                        customerName: customers[d % customers.length]?.name || 'Walk-in',
+                        items: [{
+                            productId: p.id,
+                            name: p.name,
+                            qty,
+                            price: Number(p.sellingPrice),
+                            purchasePrice: Number(p.purchasePrice) || 0,
+                            total
+                        }],
+                        subtotal: total,
+                        discount: 0,
+                        total,
+                        paid: total,
+                        due: 0,
+                        paymentMethod: ['Cash', 'bKash', 'Nagad', 'Cash', 'Card'][d],
+                        status: 'paid',
+                        createdAt: date.toISOString(),
+                        date: date.toISOString().slice(0, 10)
+                    });
+                }
+                Storage.saveData(Storage.KEYS.SALES, sales);
+            }
+
+            // Sample expense
+            let expenses = Storage.getArray(Storage.KEYS.EXPENSES);
+            if (expenses.length === 0) {
+                expenses.push(
+                    { id: Storage.generateId('exp'), title: 'বিদ্যুৎ বিল', category: 'Utility', amount: 3500, date: Storage.getToday(), note: '', createdAt: new Date().toISOString() },
+                    { id: Storage.generateId('exp'), title: 'গ্যাস', category: 'Utility', amount: 1200, date: Storage.getToday(), note: '', createdAt: new Date().toISOString() },
+                    { id: Storage.generateId('exp'), title: 'কর্মী বেতন অগ্রিম', category: 'Salary', amount: 5000, date: Storage.getToday(), note: '', createdAt: new Date().toISOString() }
+                );
+                Storage.saveData(Storage.KEYS.EXPENSES, expenses);
+            }
+
+            showToast(lang === 'bn' ? 'ডেমো ডেটা লোড হয়েছে। রিলোড হচ্ছে...' : 'Demo data loaded. Reloading...', 'success');
+            setTimeout(() => location.reload(), 900);
+        };
+        document.getElementById('confirmModal').classList.add('active');
+    },
+
     clearAllData() {
         document.getElementById('confirmMessage').textContent =
             'Delete ALL data (products, sales, customers…)? This cannot be undone!';
@@ -204,71 +322,7 @@ const Settings = {
             setTimeout(() => location.reload(), 800);
         };
         document.getElementById('confirmModal').classList.add('active');
-    },
-
-    loadFirebaseForm() {
-        const c = (window.FirebaseSync && FirebaseSync.getConfig()) || {};
-        const set = (id, val) => {
-            const el = document.getElementById(id);
-            if (el) el.value = val || '';
-        };
-        set('fbApiKey', c.apiKey);
-        set('fbAuthDomain', c.authDomain);
-        set('fbProjectId', c.projectId);
-        set('fbStorageBucket', c.storageBucket);
-        set('fbMessagingSenderId', c.messagingSenderId);
-        set('fbAppId', c.appId);
-        const en = document.getElementById('fbEnabled');
-        if (en) en.checked = !!c.enabled;
-        const ap = document.getElementById('fbAutoPull');
-        if (ap) ap.checked = c.autoPull !== false;
-        const status = document.getElementById('firebaseStatus');
-        if (status) {
-            if (window.FirebaseSync && FirebaseSync.enabled) {
-                status.textContent = 'Connected ✓';
-                status.style.color = 'var(--success)';
-            } else if (c.enabled) {
-                status.textContent = 'Enabled (connecting…)';
-                status.style.color = 'var(--text-muted)';
-            } else {
-                status.textContent = 'Disabled';
-                status.style.color = 'var(--text-muted)';
-            }
-        }
-    },
-
-    saveFirebaseConfig() {
-        if (!window.FirebaseSync) {
-            showToast('Firebase module not loaded', 'error');
-            return;
-        }
-        const config = {
-            enabled: document.getElementById('fbEnabled')?.checked || false,
-            autoPull: document.getElementById('fbAutoPull')?.checked !== false,
-            apiKey: document.getElementById('fbApiKey')?.value.trim() || '',
-            authDomain: document.getElementById('fbAuthDomain')?.value.trim() || '',
-            projectId: document.getElementById('fbProjectId')?.value.trim() || '',
-            storageBucket: document.getElementById('fbStorageBucket')?.value.trim() || '',
-            messagingSenderId: document.getElementById('fbMessagingSenderId')?.value.trim() || '',
-            appId: document.getElementById('fbAppId')?.value.trim() || ''
-        };
-        if (config.enabled && (!config.apiKey || !config.projectId)) {
-            showToast('API Key এবং Project ID লাগবে', 'warning');
-            return;
-        }
-        FirebaseSync.saveConfig(config);
-        showToast('Firebase config saved', 'success');
-        FirebaseSync.init().then(ok => {
-            const status = document.getElementById('firebaseStatus');
-            if (status) {
-                status.textContent = ok ? 'Connected ✓' : (config.enabled ? 'Failed to connect' : 'Disabled');
-                status.style.color = ok ? 'var(--success)' : 'var(--text-muted)';
-            }
-            if (ok) showToast('Firebase connected', 'success');
-            else if (config.enabled) showToast('Connect হয়নি — Key/Rules চেক করুন', 'error');
-        });
-    },
-
+    }
 };
 
 window.Settings = Settings;

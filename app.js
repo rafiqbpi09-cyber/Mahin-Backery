@@ -2,13 +2,26 @@
    Bakery Management System - Main App
    ======================================== */
 
-document.addEventListener('DOMContentLoaded', async function() {
-    // Theme/lang first (local preference only)
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize storage
+    Storage.initStorage();
+
+    // Firebase (if configured)
+    if (window.FirebaseSync) {
+        FirebaseSync.init().then(ok => {
+            if (ok) console.log('Firebase sync ready');
+        });
+    }
+
+    // Initialize language
     const savedLang = localStorage.getItem('bms_language') || 'bn';
     i18n.setLanguage(savedLang);
+
+    // Initialize theme
     const savedTheme = localStorage.getItem('bms_theme') || 'light';
     setTheme(savedTheme);
 
+    // Setup UI
     setupSidebar();
     setupHeader();
     setupNavigation();
@@ -16,20 +29,11 @@ document.addEventListener('DOMContentLoaded', async function() {
     setupThemeToggle();
     updateCurrentDate();
 
-    // Firebase first = source of truth, then seed empty keys
-    if (window.FirebaseSync && FirebaseSync.isConfigured()) {
-        showToast('Cloud থেকে লোড হচ্ছে…', 'success');
-        await FirebaseSync.init();
-    } else {
-        if (window.FirebaseSync) FirebaseSync.setStatus('Cloud Off', null);
-    }
-
-    Storage.initStorage();
-
-    // Modules after cloud data is in cache
+    // Load Dashboard
     Dashboard.update();
     Dashboard.setupChartFilters();
 
+    // Init modules
     if (window.Categories) Categories.init();
     if (window.Products) Products.init();
     if (window.POS) POS.init();

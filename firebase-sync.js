@@ -1,45 +1,35 @@
 /* ========================================
-   Firebase = Primary database
-   LocalStorage = offline cache only
+   Firebase Firestore Sync Layer
+   Enable from Settings with your project config.
    ======================================== */
 
 const FirebaseSync = {
+    app: null,
     db: null,
     enabled: false,
     syncing: false,
-    ready: false,
-    lastError: null,
     collections: [
-        'bms_products', 'bms_categories', 'bms_customers', 'bms_suppliers',
-        'bms_sales', 'bms_purchases', 'bms_expenses', 'bms_orders',
-        'bms_raw_materials', 'bms_productions', 'bms_stock_movements', 'bms_settings'
+        'bms_products',
+        'bms_categories',
+        'bms_customers',
+        'bms_suppliers',
+        'bms_sales',
+        'bms_purchases',
+        'bms_expenses',
+        'bms_orders',
+        'bms_raw_materials',
+        'bms_productions',
+        'bms_stock_movements',
+        'bms_settings'
     ],
 
     getConfig() {
-        // 1) User saved in Settings (this device)
         try {
             const raw = localStorage.getItem('bms_firebase_config');
-            if (raw) {
-                const c = JSON.parse(raw);
-                if (c && c.apiKey && c.projectId) return c;
-            }
-        } catch (e) {}
-
-        // 2) Shared config from firebase-config.js (all devices / mobile)
-        const g = window.FIREBASE_CONFIG;
-        if (g && g.apiKey && g.projectId) {
-            return {
-                enabled: g.enabled !== false,
-                autoPull: g.autoPull !== false,
-                apiKey: g.apiKey,
-                authDomain: g.authDomain || '',
-                projectId: g.projectId,
-                storageBucket: g.storageBucket || '',
-                messagingSenderId: g.messagingSenderId || '',
-                appId: g.appId || ''
-            };
+            return raw ? JSON.parse(raw) : null;
+        } catch {
+            return null;
         }
-        return null;
     },
 
     saveConfig(config) {
@@ -51,33 +41,16 @@ const FirebaseSync = {
         return !!(c && c.apiKey && c.projectId && c.enabled);
     },
 
-    setStatus(text, ok) {
-        const el = document.getElementById('firebaseStatus');
-        if (el) {
-            el.textContent = text;
-            el.style.color = ok === true ? 'var(--success)' : ok === false ? 'var(--danger)' : 'var(--text-muted)';
-        }
-        const badge = document.getElementById('syncStatusBadge');
-        if (badge) {
-            badge.textContent = text;
-            badge.style.display = 'inline-flex';
-            badge.className = 'sync-status-badge ' + (ok === true ? 'ok' : ok === false ? 'err' : '');
-        }
-    },
-
     async init() {
         const config = this.getConfig();
         if (!config || !config.enabled || !config.apiKey || !config.projectId) {
             this.enabled = false;
-            this.ready = true;
-            this.setStatus('Cloud Off', null);
             return false;
         }
 
         if (typeof firebase === 'undefined') {
+            console.warn('Firebase SDK not loaded');
             this.enabled = false;
-            this.ready = true;
-            this.setStatus('Firebase SDK missing', false);
             return false;
         }
 
@@ -93,75 +66,66 @@ const FirebaseSync = {
                 });
             }
             this.db = firebase.firestore();
-            // Persistence: skip deprecated enablePersistence / multi-tab API
-
+            // Optional: offline persistence
+            try {
+                await this.db.enablePersistence({ synchronizeTabs: true });
+            } catch (e) {
+                // multiple tabs or unsupported
+            }
             this.enabled = true;
-            this.setStatus('Cloud loading…', true);
-
-            // Always load from cloud first (source of truth)
-            await this.pullAll({ silent: true, reload: false });
-
-            this.ready = true;
-            this.setStatus('Cloud ✓ Online', true);
+            console.log('Firebase connected:', config.projectId);
             return true;
         } catch (err) {
-            console.error(err);
+            console.error('Firebase init error:', err);
             this.enabled = false;
-            this.ready = true;
-            this.lastError = err.message || String(err);
-            this.setStatus('Cloud error', false);
+            showToast('Firebase connection failed: ' + (err.message || err), 'error');
             return false;
         }
     },
 
+    /** Push one local key to Firestore */
     async pushKey(key) {
         if (!this.enabled || !this.db) return false;
         try {
-            const raw = localStorage.getItem(key);
-            let parsed = null;
-            try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = raw; }
+            const data = localStorage.getItem(key);
+            const parsed = data ? JSON.parse(data) : null;
             await this.db.collection('bakery_data').doc(key).set({
                 data: parsed,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                updatedAtMs: Date.now()
-            }, { merge: true });
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
             return true;
         } catch (err) {
-            console.error('push', key, err);
-            this.lastError = err.message || String(err);
-            this.setStatus('Save failed', false);
+            console.error('Firebase push error', key, err);
             return false;
         }
     },
 
-    async pushAll(opts = {}) {
-        if (!this.enabled || !this.db) {
-            if (!opts.silent) showToast('Firebase Enable + Save Config করুন', 'warning');
+    /** Push all bakery data to cloud */
+    async pushAll() {
+        if (!this.enabled) {
+            showToast('Enable & save Firebase config first', 'warning');
             return false;
         }
         this.syncing = true;
-        this.setStatus('Uploading…', true);
-        let ok = 0, fail = 0;
+        showToast('Uploading to Firebase...', 'success');
+        let ok = 0;
         for (const key of this.collections) {
-            if (await this.pushKey(key)) ok++; else fail++;
+            if (await this.pushKey(key)) ok++;
         }
+        // also language/theme optional
         this.syncing = false;
-        if (fail) {
-            this.setStatus('Upload error', false);
-            if (!opts.silent) showToast('Upload ব্যর্থ: ' + (this.lastError || 'Rules?'), 'error');
-            return false;
-        }
-        this.setStatus('Cloud ✓ Saved', true);
-        if (!opts.silent) showToast('সব ডেটা Firebase-এ সেভ', 'success');
+        showToast(`Uploaded ${ok} collections to cloud`, 'success');
         return true;
     },
 
-    async pullAll(opts = {}) {
+    /** Pull all from cloud into LocalStorage */
+    async pullAll() {
         if (!this.enabled || !this.db) {
-            if (!opts.silent) showToast('Firebase কানেক্ট নেই', 'warning');
+            showToast('Firebase not connected', 'warning');
             return false;
         }
         this.syncing = true;
+        showToast('Downloading from Firebase...', 'success');
         try {
             const snap = await this.db.collection('bakery_data').get();
             let count = 0;
@@ -173,35 +137,24 @@ const FirebaseSync = {
                 }
             });
             this.syncing = false;
-            if (count === 0) {
-                this.setStatus('Cloud empty', null);
-                if (!opts.silent) showToast('ক্লাউড খালি — একবার Upload করুন', 'warning');
-            } else {
-                this.setStatus('Cloud ✓ ' + count + ' sets', true);
-                if (!opts.silent) showToast('Firebase থেকে লোড (' + count + ')', 'success');
-            }
-            if (opts.reload) {
-                const flag = sessionStorage.getItem('bms_cloud_loaded');
-                if (!flag) {
-                    sessionStorage.setItem('bms_cloud_loaded', '1');
-                    setTimeout(() => location.reload(), 400);
-                }
-            }
+            showToast(`Downloaded ${count} collections. Reloading...`, 'success');
+            setTimeout(() => location.reload(), 1000);
             return true;
         } catch (err) {
             this.syncing = false;
-            this.lastError = err.message || String(err);
-            this.setStatus('Download fail', false);
-            if (!opts.silent) showToast('ডাউনলোড ব্যর্থ: ' + this.lastError, 'error');
+            console.error(err);
+            showToast('Download failed: ' + (err.message || err), 'error');
             return false;
         }
     },
 
+    /** Auto-push after local save (debounced per key) */
     _timers: {},
     schedulePush(key) {
-        if (!this.collections.includes(key)) return;
+        if (!this.enabled || this.syncing) return;
+        if (!this.collections.includes(key) && key !== 'bms_settings') return;
         clearTimeout(this._timers[key]);
-        this._timers[key] = setTimeout(() => this.pushKey(key), 300);
+        this._timers[key] = setTimeout(() => this.pushKey(key), 800);
     }
 };
 
