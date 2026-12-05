@@ -73,8 +73,10 @@ const Reports = {
                 ['Paid', Storage.formatCurrency(paid)],
                 ['Due', Storage.formatCurrency(due)]
             ]);
+            const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
+            const memoLabel = lang === 'bn' ? 'মেমো' : 'Memo';
             html += this.table(
-                ['Invoice', 'Date', 'Customer', 'Total', 'Paid', 'Due', 'Method'],
+                ['Invoice', 'Date', 'Customer', 'Total', 'Paid', 'Due', 'Method', ''],
                 sales.sort((a, b) => new Date(b.date) - new Date(a.date)).map(s => [
                     s.invoiceNo,
                     this.fmtDate(s.date),
@@ -82,7 +84,10 @@ const Reports = {
                     Storage.formatCurrency(s.grandTotal),
                     Storage.formatCurrency(s.paidAmount),
                     Storage.formatCurrency(s.dueAmount),
-                    s.paymentMethod || '—'
+                    s.paymentMethod || '—',
+                    `<button type="button" class="btn btn-sm btn-secondary btn-view-memo" data-sale-id="${s.id}" title="${memoLabel}">
+                        <i class="fas fa-file-invoice"></i> ${memoLabel}
+                    </button>`
                 ])
             );
         } else if (type === 'purchase') {
@@ -223,6 +228,18 @@ const Reports = {
         }
 
         content.innerHTML = html;
+
+        // View / reprint memo from sales report
+        content.querySelectorAll('.btn-view-memo').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-sale-id');
+                if (window.POS && typeof POS.openMemoById === 'function') {
+                    POS.openMemoById(id);
+                } else {
+                    showToast('POS module not ready', 'error');
+                }
+            });
+        });
     },
 
     summaryCards(items) {

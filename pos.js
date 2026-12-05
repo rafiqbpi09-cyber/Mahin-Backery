@@ -55,10 +55,7 @@ const POS = {
             checkout.addEventListener('click', () => this.completeSale());
         }
 
-        const printBtn = document.getElementById('btnPrintInvoice');
-        if (printBtn) {
-            printBtn.addEventListener('click', () => window.print());
-        }
+        // Print button is bound per-memo in showInvoice (clean 1-page print)
     },
 
     loadCustomers() {
@@ -598,28 +595,15 @@ const POS = {
             </div>
         `;
 
-        // Bind toolbar actions
-        const printA4 = () => {
-            const area = document.getElementById('invoicePrintArea');
-            if (area) area.dataset.printMode = 'a4';
-            document.body.classList.remove('print-thermal');
-            document.body.classList.add('print-a4');
-            setTimeout(() => window.print(), 50);
-        };
-        const printThermal = () => {
-            const area = document.getElementById('invoicePrintArea');
-            if (area) area.dataset.printMode = 'thermal';
-            document.body.classList.remove('print-a4');
-            document.body.classList.add('print-thermal');
-            setTimeout(() => window.print(), 50);
-        };
-        document.getElementById('btnMemoPrintA4')?.addEventListener('click', printA4);
-        document.getElementById('btnMemoPrintThermal')?.addEventListener('click', printThermal);
-        // Also wire header print button
+        // Store for reprint from Reports
+        this.lastSale = sale;
+
+        // Bind toolbar — clean 1-page print (no extra blank pages)
+        const doPrint = (mode) => this.printMemoClean(sale, mode);
+        document.getElementById('btnMemoPrintA4')?.addEventListener('click', () => doPrint('a4'));
+        document.getElementById('btnMemoPrintThermal')?.addEventListener('click', () => doPrint('thermal'));
         const headerPrint = document.getElementById('btnPrintInvoice');
-        if (headerPrint) {
-            headerPrint.onclick = printA4;
-        }
+        if (headerPrint) headerPrint.onclick = () => doPrint('a4');
 
         document.getElementById('btnMemoWhatsApp')?.addEventListener('click', () => {
             const text = this.buildMemoText(sale, settings, isBn);
@@ -635,11 +619,77 @@ const POS = {
             }
         });
 
-        // Update modal title
         const titleEl = document.querySelector('#invoiceModal .modal-header h2');
         if (titleEl) titleEl.textContent = isBn ? 'বিক্রয় মেমো' : 'Sales Memo';
 
         document.getElementById('invoiceModal').classList.add('active');
+    },
+
+    /**
+     * Print only the memo in a clean window — exactly 1 page (no sidebar/UI leak)
+     */
+    printMemoClean(sale, mode) {
+        const area = document.getElementById('invoicePrintArea');
+        if (!area) return;
+        const isThermal = mode === 'thermal';
+        const html = area.outerHTML;
+        const w = window.open('', '_blank', 'noopener,noreferrer,width=800,height=900');
+        if (!w) {
+            showToast('Pop-up blocked — allow pop-ups to print', 'warning');
+            return;
+        }
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${sale.invoiceNo || 'Memo'}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Hind Siliguri', 'Segoe UI', system-ui, sans-serif;
+    color: #1a1a1a;
+    background: #fff;
+    ${isThermal ? 'width: 80mm; max-width: 80mm; margin: 0 auto; font-size: 11px;' : 'padding: 12mm 14mm;'}
+  }
+  .memo-toolbar, .no-print { display: none !important; }
+  .memo-paper, .invoice-paper { border: none; padding: ${isThermal ? '4mm' : '0'}; }
+  .memo-top-bar { height: 4px; background: linear-gradient(90deg,#d4a373,#e9c46a,#d4a373); margin-bottom: 12px; }
+  .memo-header, .invoice-header { text-align: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 2px solid #d4a373; }
+  .memo-header h1, .invoice-header h1 { font-size: ${isThermal ? '14px' : '1.4rem'}; margin-bottom: 4px; }
+  .memo-logo-icon { width: 40px; height: 40px; margin: 0 auto 6px; border-radius: 10px; background: #f5e6d3; display: flex; align-items: center; justify-content: center; }
+  .memo-tagline, .memo-contact { font-size: ${isThermal ? '10px' : '0.85rem'}; color: #555; }
+  .memo-title-badge { display: inline-block; margin-top: 8px; padding: 3px 12px; background: #2c1810; color: #fff; font-size: 0.72rem; font-weight: 700; border-radius: 16px; letter-spacing: 0.08em; }
+  .memo-info-grid { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: ${isThermal ? '10px' : '0.88rem'}; }
+  .memo-info-box .lbl { color: #888; margin-right: 4px; }
+  .memo-info-box.right { text-align: right; }
+  .memo-status { display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 700; }
+  .memo-status-paid { background: #e6f6ec; color: #1b7a3d; }
+  .memo-status-due { background: #fdecea; color: #c0392b; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: ${isThermal ? '10px' : '0.88rem'}; }
+  th { background: #f8f5f0; padding: ${isThermal ? '4px 3px' : '8px'}; text-align: left; border-bottom: 2px solid #e8dfd3; font-size: 0.72rem; text-transform: uppercase; }
+  td { padding: ${isThermal ? '4px 3px' : '8px'}; border-bottom: 1px solid #f0e9df; }
+  .c { text-align: center; } .r, .text-right { text-align: right; }
+  .memo-bottom { display: flex; justify-content: space-between; gap: 16px; margin-top: 6px; }
+  .memo-totals, .invoice-totals { margin-left: auto; width: ${isThermal ? '100%' : '240px'}; font-size: ${isThermal ? '11px' : '0.9rem'}; }
+  .memo-totals .row, .invoice-totals .row { display: flex; justify-content: space-between; padding: 3px 0; }
+  .memo-totals .row.grand, .invoice-totals .row.grand { font-size: ${isThermal ? '12px' : '1.1rem'}; font-weight: 700; border-top: 2px solid #2c1810; margin-top: 4px; padding-top: 6px; }
+  .discount-row, .due-row { color: #c0392b; }
+  .change-row { color: #1b7a3d; }
+  .memo-signatures { display: flex; justify-content: space-between; gap: 24px; margin-top: ${isThermal ? '14px' : '24px'}; }
+  .sig-box { flex: 1; text-align: center; font-size: 0.75rem; color: #888; }
+  .sig-line { border-top: 1px solid #ccc; margin: 0 auto 4px; width: 80%; padding-top: ${isThermal ? '14px' : '24px'}; }
+  .memo-footer, .invoice-footer { text-align: center; margin-top: 14px; padding-top: 10px; border-top: 1px dashed #e8dfd3; font-size: 0.8rem; color: #666; }
+  .memo-soft { font-size: 0.7rem; color: #aaa; margin-top: 3px; }
+  @page { margin: ${isThermal ? '2mm' : '10mm'}; ${isThermal ? 'size: 80mm auto;' : ''} }
+  @media print {
+    body { ${isThermal ? 'width: 80mm;' : ''} }
+  }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head><body>${html}
+<script>
+  window.onload = function() {
+    setTimeout(function(){ window.print(); }, 200);
+  };
+</script>
+</body></html>`);
+        w.document.close();
     },
 
     buildMemoText(sale, settings, isBn) {
@@ -652,7 +702,7 @@ const POS = {
         lines.push(`${isBn ? 'তারিখ' : 'Date'}: ${new Date(sale.date).toLocaleString()}`);
         lines.push(`${isBn ? 'গ্রাহক' : 'Customer'}: ${sale.customerName || 'Walk-in'}`);
         lines.push('────────────────');
-        sale.items.forEach((it, i) => {
+        (sale.items || []).forEach((it, i) => {
             lines.push(`${i + 1}. ${it.name}`);
             lines.push(`   ${it.qty} × ${Storage.formatCurrency(it.price)} = ${Storage.formatCurrency(it.total)}`);
         });
@@ -665,6 +715,17 @@ const POS = {
         lines.push('────────────────');
         lines.push(settings.invoiceFooter || (isBn ? 'আবার আসবেন!' : 'Thank you!'));
         return lines.join('\n');
+    },
+
+    /** Open memo by sale id or invoice no (for Reports) */
+    openMemoById(saleId) {
+        const sales = Storage.getArray(Storage.KEYS.SALES);
+        const sale = sales.find(s => s.id === saleId || s.invoiceNo === saleId);
+        if (!sale) {
+            showToast('Memo not found', 'error');
+            return;
+        }
+        this.showInvoice(sale);
     },
 
     refresh() {
