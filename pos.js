@@ -304,12 +304,7 @@ const POS = {
 
         let totals = this.updateTotals();
 
-        // Auto-fill paid = grand total if user left paid blank/zero (common POS UX)
-        const paidInput = document.getElementById('posPaid');
-        if (paidInput && (totals.paid === 0 || isNaN(totals.paid)) && totals.grand > 0) {
-            paidInput.value = totals.grand;
-            totals = this.updateTotals();
-        }
+        // paid = 0 means credit / full due — do not auto-fill paid amount
 
         // Validate stock again
         for (const item of this.cart) {
@@ -325,6 +320,14 @@ const POS = {
         const customerSelect = document.getElementById('posCustomer');
         const customerId = customerSelect?.value || '';
         let customerName = 'Walk-in Customer';
+        const langSale = window.i18n ? i18n.getCurrentLang() : 'bn';
+        // Credit sale without customer — soft warning
+        if (totals.due > 0 && !customerId) {
+            const ok = confirm(langSale === 'bn'
+                ? 'গ্রাহক সিলেক্ট করা হয়নি। বাকি Walk-in হিসেবে সেভ হবে। চালিয়ে যাবেন?'
+                : 'No customer selected. Due will be saved as Walk-in. Continue?');
+            if (!ok) return;
+        }
         if (customerId) {
             const customers = Storage.getArray(Storage.KEYS.CUSTOMERS);
             const cust = customers.find(c => c.id === customerId);

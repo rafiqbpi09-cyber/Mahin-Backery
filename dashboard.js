@@ -288,8 +288,157 @@ function setupChartFilters() {
     });
 }
 
+/**
+ * Bind click on Due Amount → open full due list
+ */
+function setupDueClick() {
+    const dueItem = document.querySelector('.payment-item.due');
+    if (dueItem && !dueItem.dataset.bound) {
+        dueItem.dataset.bound = '1';
+        dueItem.style.cursor = 'pointer';
+        dueItem.title = 'Click to view due list';
+        dueItem.addEventListener('click', () => showDueList());
+    }
+    const dueEl = document.getElementById('dueAmount');
+    if (dueEl) {
+        dueEl.style.cursor = 'pointer';
+    }
+}
+
+/**
+ * Show all outstanding dues (by sale + by customer)
+ */
+function showDueList() {
+    const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
+    const isBn = lang === 'bn';
+    const sales = Storage.getArray(Storage.KEYS.SALES)
+        .filter(s => (Number(s.dueAmount) || 0) > 0)
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+    const customers = Storage.getArray(Storage.KEYS.CUSTOMERS)
+        .filter(c => (Number(c.due) || 0) > 0)
+        .sort((a, b) => (Number(b.due) || 0) - (Number(a.due) || 0));
+
+    const totalDueSales = sales.reduce((s, x) => s + (Number(x.dueAmount) || 0), 0);
+    const totalDueCust = customers.reduce((s, c) => s + (Number(c.due) || 0), 0);
+
+    let modal = document.getElementById('dueListModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'dueListModal';
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `
+            <div class="modal modal-lg">
+                <div class="modal-header">
+                    <h2 id="dueListTitle">${isBn ? 'মোট বাকি তালিকা' : 'Total Due List'}</h2>
+                    <button class="modal-close" type="button" id="dueListClose"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="modal-body" id="dueListBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="dueListCloseBtn">${isBn ? 'বন্ধ' : 'Close'}</button>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
+        const close = () => modal.classList.remove('active');
+        modal.querySelector('#dueListClose')?.addEventListener('click', close);
+        modal.querySelector('#dueListCloseBtn')?.addEventListener('click', close);
+        modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    }
+
+    const title = modal.querySelector('#dueListTitle');
+    if (title) title.textContent = isBn ? 'মোট বাকি তালিকা' : 'Total Due List';
+
+    const body = modal.querySelector('#dueListBody');
+    const fmt = (n) => Storage.formatCurrency(n);
+    const fmtDate = (d) => d ? new Date(d).toLocaleDateString(isBn ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+    let html = `
+        <div class="mini-stats" style="margin-bottom:16px">
+            <div class="mini-stat">
+                <span class="mini-stat-label">${isBn ? 'বাকি মেমো' : 'Due Memos'}</span>
+                <span class="mini-stat-value">${sales.length}</span>
+            </div>
+            <div class="mini-stat">
+                <span class="mini-stat-label">${isBn ? 'মোট বাকি (মেমো)' : 'Total Due (Sales)'}</span>
+                <span class="mini-stat-value" style="color:var(--danger)">${fmt(totalDueSales)}</span>
+            </div>
+            <div class="mini-stat">
+                <span class="mini-stat-label">${isBn ? 'বাকি গ্রাহক' : 'Customers with Due'}</span>
+                <span class="mini-stat-value">${customers.length}</span>
+            </div>
+            <div class="mini-stat">
+                <span class="mini-stat-label">${isBn ? 'গ্রাহক বাকি' : 'Customer Due'}</span>
+                <span class="mini-stat-value" style="color:var(--danger)">${fmt(totalDueCust)}</span>
+            </div>
+        </div>
+
+        <h4 style="margin:12px 0 8px;font-size:0.95rem">${isBn ? 'বাকি মেমো তালিকা' : 'Due Memos'}</h4>
+    `;
+
+    if (!sales.length) {
+        html += `<p style="color:var(--text-muted);padding:12px 0">${isBn ? 'কোনো বাকি মেমো নেই' : 'No due memos'}</p>`;
+    } else {
+        html += `<div class="table-responsive"><table class="data-table">
+            <thead><tr>
+                <th>${isBn ? 'মেমো' : 'Memo'}</th>
+                <th>${isBn ? 'তারিখ' : 'Date'}</th>
+                <th>${isBn ? 'গ্রাহক' : 'Customer'}</th>
+                <th style="text-align:right">${isBn ? 'মোট' : 'Total'}</th>
+                <th style="text-align:right">${isBn ? 'পরিশোধ' : 'Paid'}</th>
+                <th style="text-align:right">${isBn ? 'বাকি' : 'Due'}</th>
+                <th></th>
+            </tr></thead><tbody>
+            ${sales.map(s => `
+                <tr>
+                    <td>${escapeHtml(s.invoiceNo || '')}</td>
+                    <td>${fmtDate(s.date)}</td>
+                    <td>${escapeHtml(s.customerName || (isBn ? 'নগদ/Walk-in' : 'Walk-in'))}</td>
+                    <td style="text-align:right">${fmt(s.grandTotal)}</td>
+                    <td style="text-align:right">${fmt(s.paidAmount)}</td>
+                    <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(s.dueAmount)}</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-secondary due-open-memo" data-id="${s.id}">
+                            <i class="fas fa-file-invoice"></i>
+                        </button>
+                    </td>
+                </tr>`).join('')}
+            </tbody></table></div>`;
+    }
+
+    html += `<h4 style="margin:20px 0 8px;font-size:0.95rem">${isBn ? 'গ্রাহক অনুযায়ী বাকি' : 'Due by Customer'}</h4>`;
+    if (!customers.length) {
+        html += `<p style="color:var(--text-muted);padding:12px 0">${isBn ? 'কোনো গ্রাহকের বাকি নেই (Walk-in বাকি উপরে দেখুন)' : 'No customer dues (see Walk-in dues above)'}</p>`;
+    } else {
+        html += `<div class="table-responsive"><table class="data-table">
+            <thead><tr>
+                <th>${isBn ? 'গ্রাহক' : 'Customer'}</th>
+                <th>${isBn ? 'মোবাইল' : 'Mobile'}</th>
+                <th style="text-align:right">${isBn ? 'বাকি' : 'Due'}</th>
+            </tr></thead><tbody>
+            ${customers.map(c => `
+                <tr>
+                    <td>${escapeHtml(c.name || '')}</td>
+                    <td>${escapeHtml(c.mobile || '—')}</td>
+                    <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(c.due)}</td>
+                </tr>`).join('')}
+            </tbody></table></div>`;
+    }
+
+    body.innerHTML = html;
+
+    body.querySelectorAll('.due-open-memo').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            if (window.POS && POS.openMemoById) POS.openMemoById(id);
+        });
+    });
+
+    modal.classList.add('active');
+}
+
 // Export
 window.Dashboard = {
     update: updateDashboard,
-    setupChartFilters
+    setupChartFilters,
+    setupDueClick,
+    showDueList
 };

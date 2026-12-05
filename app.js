@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Load Dashboard
     Dashboard.update();
     Dashboard.setupChartFilters();
+    if (Dashboard.setupDueClick) Dashboard.setupDueClick();
 
     // Init modules
     if (window.Categories) Categories.init();
