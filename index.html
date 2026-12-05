@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Bakery Management System - Modern POS & Inventory for Bakeries">
+    <title>Bakery Management System</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="responsive.css">
+</head>
+<body>
+    <!-- Sidebar Overlay (Mobile) -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ========== SIDEBAR ========== -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-bread-slice"></i>
+                <span class="logo-text" data-i18n="appName">Mahin Foods</span>
+            </div>
+            <button class="sidebar-close" id="sidebarClose" aria-label="Close sidebar">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <ul class="nav-list">
+                <li class="nav-item active" data-page="dashboard">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-th-large"></i>
+                        <span data-i18n="dashboard">Dashboard</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="pos">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-cash-register"></i>
+                        <span data-i18n="pos">POS / Sales</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="orders">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-shopping-bag"></i>
+                        <span data-i18n="orders">Orders</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="products">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-box"></i>
+                        <span data-i18n="products">Products</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="categories">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-tags"></i>
+                        <span data-i18n="categories">Categories</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="purchases">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-truck-loading"></i>
+                        <span data-i18n="purchases">Purchases</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="customers">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-users"></i>
+                        <span data-i18n="customers">Customers</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="suppliers">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-handshake"></i>
+                        <span data-i18n="suppliers">Suppliers</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="production">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-industry"></i>
+                        <span data-i18n="production">Production</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="raw-materials">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-wheat-awn"></i>
+                        <span data-i18n="rawMaterials">Raw Materials</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="stock">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-warehouse"></i>
+                        <span data-i18n="stock">Stock</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="expenses">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-money-bill-wave"></i>
+                        <span data-i18n="expenses">Expenses</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="reports">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-chart-bar"></i>
+                        <span data-i18n="reports">Reports</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-page="settings">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-cog"></i>
+                        <span data-i18n="settings">Settings</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="user-details">
+                    <span class="user-name" data-i18n="admin">Admin</span>
+                    <span class="user-role" data-i18n="bakeryOwner">Bakery Owner</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ========== MAIN CONTENT ========== -->
+    <div class="main-wrapper">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="page-title">
+                    <h1 id="pageTitle" data-i18n="dashboard">Dashboard</h1>
+                    <p class="page-subtitle" id="pageSubtitle" data-i18n="dashboardSubtitle">Welcome back! Here's what's happening today.</p>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <!-- Search -->
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="globalSearch" placeholder="Search..." data-i18n-placeholder="searchPlaceholder">
+                </div>
+
+                <!-- Language Toggle -->
+                <div class="lang-toggle">
+                    <button class="lang-btn active" data-lang="bn" title="বাংলা">বাং</button>
+                    <button class="lang-btn" data-lang="en" title="English">EN</button>
+                </div>
+
+                <!-- Theme Toggle -->
+                <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+                    <i class="fas fa-moon"></i>
+                </button>
+
+                <!-- Notifications -->
+                <button class="notification-btn" id="notificationBtn" aria-label="Notifications">
+                    <i class="fas fa-bell"></i>
+                    <span class="badge" id="notificationBadge">3</span>
+                </button>
+
+                <!-- Date -->
+                <div class="header-date">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span id="currentDate"></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="main-content" id="mainContent">
+            <!-- ==================== DASHBOARD PAGE ==================== -->
+            <section class="page active" id="page-dashboard">
+                <!-- Summary Cards -->
+                <div class="summary-cards">
+                    <div class="summary-card card-sales">
+                        <div class="card-icon">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3 data-i18n="todaysSales">Today's Sales</h3>
+                            <p class="card-value" id="todaySales">৳ 0</p>
+                            <span class="card-change positive">
+                                <i class="fas fa-arrow-up"></i> <span id="salesChange">0%</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="summary-card card-purchase">
+                        <div class="card-icon">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3 data-i18n="todaysPurchase">Today's Purchase</h3>
+                            <p class="card-value" id="todayPurchase">৳ 0</p>
+                            <span class="card-change">
+                                <i class="fas fa-minus"></i> <span>—</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="summary-card card-expense">
+                        <div class="card-icon">
+                            <i class="fas fa-receipt"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3 data-i18n="todaysExpense">Today's Expense</h3>
+                            <p class="card-value" id="todayExpense">৳ 0</p>
+                            <span class="card-change">
+                                <i class="fas fa-minus"></i> <span>—</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="summary-card card-profit">
+                        <div class="card-icon">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="card-content">
+                            <h3 data-i18n="todaysProfit">Today's Profit</h3>
+                            <p class="card-value" id="todayProfit">৳ 0</p>
+                            <span class="card-change positive">
+                                <i class="fas fa-arrow-up"></i> <span id="profitChange">0%</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Row -->
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="stat-icon products">
+                            <i class="fas fa-box-open"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4 data-i18n="totalProducts">Total Products</h4>
+                            <p class="stat-value" id="totalProducts">0</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon low-stock">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4 data-i18n="lowStockProducts">Low Stock</h4>
+                            <p class="stat-value" id="lowStockProducts">0</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon customers">
+                            <i class="fas fa-user-friends"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4 data-i18n="totalCustomers">Customers</h4>
+                            <p class="stat-value" id="totalCustomers">0</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon suppliers">
+                            <i class="fas fa-people-carry"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4 data-i18n="totalSuppliers">Suppliers</h4>
+                            <p class="stat-value" id="totalSuppliers">0</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon orders">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4 data-i18n="todaysOrders">Today's Orders</h4>
+                            <p class="stat-value" id="todayOrders">0</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4 data-i18n="pendingOrders">Pending Orders</h4>
+                            <p class="stat-value" id="pendingOrders">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts & Info Row -->
+                <div class="dashboard-row">
+                    <!-- Sales Chart -->
+                    <div class="card chart-card">
+                        <div class="card-header">
+                            <h3 data-i18n="salesOverview">Sales Overview</h3>
+                            <div class="chart-filters">
+                                <button class="chart-filter active" data-period="week" data-i18n="week">Week</button>
+                                <button class="chart-filter" data-period="month" data-i18n="month">Month</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="salesChart" height="250"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Payment Summary -->
+                    <div class="card payment-summary-card">
+                        <div class="card-header">
+                            <h3 data-i18n="paymentSummary">Payment Summary</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="payment-item paid">
+                                <div class="payment-icon">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div class="payment-info">
+                                    <span data-i18n="paidAmount">Paid Amount</span>
+                                    <strong id="paidAmount">৳ 0</strong>
+                                </div>
+                            </div>
+                            <div class="payment-item due">
+                                <div class="payment-icon">
+                                    <i class="fas fa-hourglass-half"></i>
+                                </div>
+                                <div class="payment-info">
+                                    <span data-i18n="dueAmount">Due Amount</span>
+                                    <strong id="dueAmount">৳ 0</strong>
+                                </div>
+                            </div>
+                            <div class="payment-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="paymentProgress" style="width: 0%"></div>
+                                </div>
+                                <span class="progress-text" id="paymentProgressText">0% Paid</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Recent Activity + Low Stock -->
+                <div class="dashboard-row">
+                    <!-- Recent Sales -->
+                    <div class="card recent-card">
+                        <div class="card-header">
+                            <h3 data-i18n="recentSales">Recent Sales</h3>
+                            <a href="#" class="view-all" data-page="pos" data-i18n="viewAll">View All</a>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="data-table" id="recentSalesTable">
+                                    <thead>
+                                        <tr>
+                                            <th data-i18n="invoice">Invoice</th>
+                                            <th data-i18n="customer">Customer</th>
+                                            <th data-i18n="amount">Amount</th>
+                                            <th data-i18n="status">Status</th>
+                                            <th data-i18n="time">Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recentSalesBody">
+                                        <tr class="empty-row">
+                                            <td colspan="5" class="empty-state">
+                                                <i class="fas fa-receipt"></i>
+                                                <p data-i18n="noRecentSales">No recent sales yet</p>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Low Stock Alert -->
+                    <div class="card alert-card">
+                        <div class="card-header">
+                            <h3 data-i18n="lowStockAlert">Low Stock Alert</h3>
+                            <a href="#" class="view-all" data-page="products" data-i18n="viewAll">View All</a>
+                        </div>
+                        <div class="card-body">
+                            <ul class="alert-list" id="lowStockList">
+                                <li class="empty-state">
+                                    <i class="fas fa-check-circle"></i>
+                                    <p data-i18n="allStockOk">All products have sufficient stock</p>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Placeholder pages for other modules -->
+            <section class="page" id="page-pos">
+                <div class="pos-layout">
+                    <!-- LEFT: Products -->
+                    <div class="pos-products-panel">
+                        <div class="pos-toolbar">
+                            <div class="search-box pos-search">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="posSearch" placeholder="Search products..." data-i18n-placeholder="searchProducts" autocomplete="off">
+                            </div>
+                            <div class="pos-category-wrap">
+                                <select id="posCategorySelect" class="pos-category-select" title="Category">
+                                    <option value="">All Categories</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="pos-products-grid" id="posProductsGrid">
+                            <!-- Product cards filled by JS -->
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: Cart -->
+                    <div class="pos-cart-panel">
+                        <div class="pos-cart-header">
+                            <h3><i class="fas fa-shopping-cart"></i> <span data-i18n="cart">Cart</span></h3>
+                            <button class="btn btn-sm btn-secondary" id="posClearCart" title="Clear cart">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+
+                        <!-- Customer select -->
+                        <div class="pos-customer-row">
+                            <select id="posCustomer">
+                                <option value="">Walk-in Customer</option>
+                            </select>
+                        </div>
+
+                        <div class="pos-cart-items" id="posCartItems">
+                            <div class="pos-cart-empty">
+                                <i class="fas fa-shopping-basket"></i>
+                                <p data-i18n="cartEmpty">Cart is empty. Add products.</p>
+                            </div>
+                        </div>
+
+                        <div class="pos-cart-summary">
+                            <div class="pos-summary-row">
+                                <span data-i18n="subtotal">Subtotal</span>
+                                <strong id="posSubtotal">৳ 0</strong>
+                            </div>
+                            <div class="pos-summary-row">
+                                <span data-i18n="discount">Discount</span>
+                                <div class="pos-discount-input">
+                                    <input type="number" id="posDiscount" min="0" step="1" value="0" placeholder="0">
+                                    <span>৳</span>
+                                </div>
+                            </div>
+                            <div class="pos-summary-row pos-grand">
+                                <span data-i18n="grandTotal">Grand Total</span>
+                                <strong id="posGrandTotal">৳ 0</strong>
+                            </div>
+                            <div class="pos-summary-row">
+                                <span data-i18n="paidAmount">Paid Amount</span>
+                                <div class="pos-discount-input">
+                                    <input type="number" id="posPaid" min="0" step="1" value="0" placeholder="0">
+                                    <span>৳</span>
+                                </div>
+                            </div>
+                            <div class="pos-summary-row">
+                                <span data-i18n="dueAmount">Due Amount</span>
+                                <strong id="posDue" class="text-danger">৳ 0</strong>
+                            </div>
+                            <div class="pos-summary-row" id="posChangeRow" style="display:none">
+                                <span data-i18n="changeReturn">Change / ফেরত</span>
+                                <strong id="posChange" class="text-success">৳ 0</strong>
+                            </div>
+                            <div class="pos-payment-methods">
+                                <label data-i18n="paymentMethod">Payment Method</label>
+                                <div class="payment-method-btns" id="posPaymentMethods">
+                                    <button type="button" class="pay-method active" data-method="Cash"><i class="fas fa-money-bill"></i> Cash</button>
+                                    <button type="button" class="pay-method" data-method="bKash"><i class="fas fa-mobile-alt"></i> bKash</button>
+                                    <button type="button" class="pay-method" data-method="Nagad"><i class="fas fa-mobile-alt"></i> Nagad</button>
+                                    <button type="button" class="pay-method" data-method="Card"><i class="fas fa-credit-card"></i> Card</button>
+                                    <button type="button" class="pay-method" data-method="Other"><i class="fas fa-ellipsis-h"></i> Other</button>
+                                </div>
+                            </div>
+                            <button class="btn btn-primary btn-checkout" id="posCheckout" disabled>
+                                <i class="fas fa-file-invoice"></i>
+                                <span data-i18n="completeSale">মেমো তৈরি / বিক্রয় সম্পন্ন</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page" id="page-orders">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="orderSearch" placeholder="Search orders..." data-i18n-placeholder="searchOrders">
+                        </div>
+                        <select id="orderStatusFilter" class="filter-select">
+                            <option value="">All Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="processing">Processing</option>
+                            <option value="ready">Ready</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                        <input type="date" id="orderDateFrom" class="filter-select">
+                        <input type="date" id="orderDateTo" class="filter-select">
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btnAddOrder">
+                            <i class="fas fa-plus"></i>
+                            <span data-i18n="addOrder">New Order</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="mini-stats">
+                    <div class="mini-stat"><span class="mini-stat-label" data-i18n="totalOrders">Total</span><span class="mini-stat-value" id="ordStatTotal">0</span></div>
+                    <div class="mini-stat warning"><span class="mini-stat-label">Pending</span><span class="mini-stat-value" id="ordStatPending">0</span></div>
+                    <div class="mini-stat info"><span class="mini-stat-label">Processing</span><span class="mini-stat-value" id="ordStatProcessing">0</span></div>
+                    <div class="mini-stat"><span class="mini-stat-label" style="color:var(--success)">Delivered</span><span class="mini-stat-value" id="ordStatDelivered">0</span></div>
+                </div>
+                <div class="card"><div class="card-body no-padding"><div class="table-responsive">
+                    <table class="data-table" id="ordersTable">
+                        <thead><tr>
+                            <th>Order ID</th><th data-i18n="customer">Customer</th><th data-i18n="date">Date</th>
+                            <th data-i18n="items">Items</th><th data-i18n="total">Total</th>
+                            <th data-i18n="payment">Payment</th><th data-i18n="status">Status</th><th data-i18n="actions">Actions</th>
+                        </tr></thead>
+                        <tbody id="ordersTableBody">
+                            <tr class="empty-row"><td colspan="8" class="empty-state"><i class="fas fa-shopping-bag"></i><p data-i18n="noOrders">No orders yet</p></td></tr>
+                        </tbody>
+                    </table>
+                </div></div></div>
+            </section>
+
+            <section class="page" id="page-products">
+                <div class="product-tabs" id="productTabs">
+                    <button type="button" class="product-tab active" data-tab="all">All Products</button>
+                    <button type="button" class="product-tab" data-tab="factory">কারখানা প্রোডাক্ট</button>
+                </div>
+                <!-- Products Toolbar -->
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="productSearch" placeholder="Search products..." data-i18n-placeholder="searchProducts">
+                        </div>
+                        <select id="productCategoryFilter" class="filter-select">
+                            <option value="" data-i18n="allCategories">All Categories</option>
+                        </select>
+                        <select id="productStockFilter" class="filter-select">
+                            <option value="" data-i18n="allStock">All Stock</option>
+                            <option value="low" data-i18n="lowStockOnly">Low Stock</option>
+                            <option value="out" data-i18n="outOfStock">Out of Stock</option>
+                            <option value="expiry" data-i18n="expiringSoon">Expiring Soon</option>
+                        </select>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btnAddProduct">
+                            <i class="fas fa-plus"></i>
+                            <span data-i18n="addProduct">Add Product</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Products Stats Mini -->
+                <div class="mini-stats" id="productMiniStats">
+                    <div class="mini-stat">
+                        <span class="mini-stat-label" data-i18n="totalProducts">Total</span>
+                        <span class="mini-stat-value" id="prodStatTotal">0</span>
+                    </div>
+                    <div class="mini-stat warning">
+                        <span class="mini-stat-label" data-i18n="lowStockProducts">Low Stock</span>
+                        <span class="mini-stat-value" id="prodStatLow">0</span>
+                    </div>
+                    <div class="mini-stat danger">
+                        <span class="mini-stat-label" data-i18n="outOfStock">Out of Stock</span>
+                        <span class="mini-stat-value" id="prodStatOut">0</span>
+                    </div>
+                    <div class="mini-stat info">
+                        <span class="mini-stat-label" data-i18n="expiringSoon">Expiring</span>
+                        <span class="mini-stat-value" id="prodStatExpiry">0</span>
+                    </div>
+                </div>
+
+                <!-- Products Table -->
+                <div class="card">
+                    <div class="card-body no-padding">
+                        <div class="table-responsive">
+                            <table class="data-table products-table" id="productsTable">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="image">Image</th>
+                                        <th data-i18n="productName">Product</th>
+                                        <th data-i18n="code">Code</th>
+                                        <th data-i18n="category">Category</th>
+                                        <th data-i18n="purchasePrice">Purchase</th>
+                                        <th data-i18n="sellingPrice">Selling</th>
+                                        <th data-i18n="stock">Stock</th>
+                                        <th data-i18n="status">Status</th>
+                                        <th data-i18n="actions">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="productsTableBody">
+                                    <tr class="empty-row">
+                                        <td colspan="9" class="empty-state">
+                                            <i class="fas fa-box-open"></i>
+                                            <p data-i18n="noProducts">No products yet. Add your first product!</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+<section class="page" id="page-categories">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="categorySearch" placeholder="Search categories..." data-i18n-placeholder="searchCategories">
+                        </div>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btnAddCategory">
+                            <i class="fas fa-plus"></i>
+                            <span data-i18n="addCategory">Add Category</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="categories-grid" id="categoriesGrid">
+                    <!-- Filled by JS -->
+                </div>
+            </section>
+
+            <section class="page" id="page-purchases">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="purchaseSearch" placeholder="Search purchases..." data-i18n-placeholder="searchPurchases">
+                        </div>
+                        <input type="date" id="purchaseDateFrom" class="filter-select" title="From">
+                        <input type="date" id="purchaseDateTo" class="filter-select" title="To">
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btnAddPurchase">
+                            <i class="fas fa-plus"></i>
+                            <span data-i18n="addPurchase">New Purchase</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mini-stats" id="purchaseMiniStats">
+                    <div class="mini-stat">
+                        <span class="mini-stat-label" data-i18n="totalPurchases">Total</span>
+                        <span class="mini-stat-value" id="purStatTotal">0</span>
+                    </div>
+                    <div class="mini-stat">
+                        <span class="mini-stat-label" data-i18n="purchaseAmount">Amount</span>
+                        <span class="mini-stat-value" id="purStatAmount">৳ 0</span>
+                    </div>
+                    <div class="mini-stat warning">
+                        <span class="mini-stat-label" data-i18n="dueAmount">Due</span>
+                        <span class="mini-stat-value" id="purStatDue">৳ 0</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-body no-padding">
+                        <div class="table-responsive">
+                            <table class="data-table" id="purchasesTable">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="invoice">Ref #</th>
+                                        <th data-i18n="supplier">Supplier</th>
+                                        <th data-i18n="date">Date</th>
+                                        <th data-i18n="items">Items</th>
+                                        <th data-i18n="total">Total</th>
+                                        <th data-i18n="paid">Paid</th>
+                                        <th data-i18n="due">Due</th>
+                                        <th data-i18n="advance">Advance</th>
+                                        <th data-i18n="actions">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="purchasesTableBody">
+                                    <tr class="empty-row">
+                                        <td colspan="8" class="empty-state">
+                                            <i class="fas fa-truck-loading"></i>
+                                            <p data-i18n="noPurchases">No purchases yet</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page" id="page-customers">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="customerSearch" placeholder="Search customers..." data-i18n-placeholder="searchCustomers">
+                        </div>
+                        <select id="customerDueFilter" class="filter-select">
+                            <option value="" data-i18n="allCustomers">All Customers</option>
+                            <option value="due" data-i18n="withDue">With Due</option>
+                        </select>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btnAddCustomer">
+                            <i class="fas fa-plus"></i>
+                            <span data-i18n="addCustomer">Add Customer</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mini-stats">
+                    <div class="mini-stat">
+                        <span class="mini-stat-label" data-i18n="totalCustomers">Total</span>
+                        <span class="mini-stat-value" id="custStatTotal">0</span>
+                    </div>
+                    <div class="mini-stat">
+                        <span class="mini-stat-label" data-i18n="totalPurchase">Total Purchase</span>
+                        <span class="mini-stat-value" id="custStatPurchase">৳ 0</span>
+                    </div>
+                    <div class="mini-stat warning">
+                        <span class="mini-stat-label" data-i18n="dueAmount">Total Due</span>
+                        <span class="mini-stat-value" id="custStatDue">৳ 0</span>
+                    </div>
+                    <div class="mini-stat">
+                        <span class="mini-stat-label" data-i18n="advance">Total Advance</span>
+                        <span class="mini-stat-value" id="custStatAdvance" style="color:var(--success)">৳ 0</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-body no-padding">
+                        <div class="table-responsive">
+                            <table class="data-table" id="customersTable">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="customerName">Name</th>
+                                        <th data-i18n="mobile">Mobile</th>
+                                        <th data-i18n="address">Address</th>
+                                        <th data-i18n="totalPurchase">Total Purchase</th>
+                                        <th data-i18n="paid">Paid</th>
+                                        <th data-i18n="due">Due</th>
+                                        <th data-i18n="advance">Advance</th>
+                                        <th data-i18n="lastPurchase">Last Purchase</th>
+                                        <th data-i18n="actions">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="customersTableBody">
+                                    <tr class="empty-row">
+                                        <td colspan="9" class="empty-state">
+                                            <i class="fas fa-users"></i>
+                                            <p data-i18n="noCustomers">No customers yet</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page" id="page-suppliers">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="supplierSearch" placeholder="Search suppliers..." data-i18n-placeholder="searchSuppliers">
+                        </div>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btnAddSupplier">
+                            <i class="fas fa-plus"></i>
+                            <span data-i18n="addSupplier">Add Supplier</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-body no-padding">
+                        <div class="table-responsive">
+                            <table class="data-table" id="suppliersTable">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="supplierName">Name</th>
+                                        <th data-i18n="mobile">Mobile</th>
+                                        <th data-i18n="address">Address</th>
+                                        <th data-i18n="totalPurchase">Total Purchase</th>
+                                        <th data-i18n="paid">Paid</th>
+                                        <th data-i18n="due">Due</th>
+                                        <th data-i18n="actions">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="suppliersTableBody">
+                                    <tr class="empty-row">
+                                        <td colspan="7" class="empty-state">
+                                            <i class="fas fa-handshake"></i>
+                                            <p data-i18n="noSuppliers">No suppliers yet</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page" id="page-production">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="productionSearch" placeholder="Search production..." data-i18n-placeholder="searchProduction">
+                        </div>
+                        <input type="date" id="productionDateFrom" class="filter-select">
+                        <input type="date" id="productionDateTo" class="filter-select">
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btnAddProduction">
+                            <i class="fas fa-plus"></i>
+                            <span data-i18n="addProduction">New Production</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="mini-stats">
+                    <div class="mini-stat"><span class="mini-stat-label" data-i18n="totalProduction">Entries</span><span class="mini-stat-value" id="prodStatCount">0</span></div>
+                    <div class="mini-stat"><span class="mini-stat-label" data-i18n="todayProduction">Today Qty</span><span class="mini-stat-value" id="prodStatToday">0</span></div>
+                </div>
+                <div class="card"><div class="card-body no-padding"><div class="table-responsive">
+                    <table class="data-table" id="productionTable">
+                        <thead><tr>
+                            <th>Ref</th><th data-i18n="productName">Product</th><th data-i18n="date">Date</th>
+                            <th data-i18n="qty">Qty Produced</th><th data-i18n="rawMaterials">Raw Materials</th>
+                            <th data-i18n="actions">Actions</th>
+                        </tr></thead>
+                        <tbody id="productionBody">
+                            <tr class="empty-row"><td colspan="6" class="empty-state"><i class="fas fa-industry"></i><p data-i18n="noProduction">No production yet</p></td></tr>
+                        </tbody>
+                    </table>
+                </div></div></div>
+            </section>
+
+            <section class="page" id="page-raw-materials">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="rawSearch" placeholder="Search raw materials..." data-i18n-placeholder="searchRaw">
+                        </div>
+                        <select id="rawStockFilter" class="filter-select">
+                            <option value="">All</option>
+                            <option value="low">Low Stock</option>
+                            <option value="out">Out of Stock</option>
+                        </select>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btnAddRaw">
+                            <i class="fas fa-plus"></i>
+                            <span data-i18n="addRawMaterial">Add Raw Material</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="mini-stats">
+                    <div class="mini-stat"><span class="mini-stat-label" data-i18n="totalItems">Total</span><span class="mini-stat-value" id="rawStatTotal">0</span></div>
+                    <div class="mini-stat warning"><span class="mini-stat-label" data-i18n="lowStockProducts">Low</span><span class="mini-stat-value" id="rawStatLow">0</span></div>
+                    <div class="mini-stat danger"><span class="mini-stat-label" data-i18n="outOfStock">Out</span><span class="mini-stat-value" id="rawStatOut">0</span></div>
+                </div>
+                <div class="card"><div class="card-body no-padding"><div class="table-responsive">
+                    <table class="data-table" id="rawMaterialsTable">
+                        <thead><tr>
+                            <th data-i18n="name">Name</th><th data-i18n="unit">Unit</th>
+                            <th data-i18n="stock">Stock</th><th data-i18n="minStock">Min</th>
+                            <th data-i18n="purchasePrice">Price</th><th data-i18n="supplier">Supplier</th>
+                            <th data-i18n="expiryDate">Expiry</th><th data-i18n="actions">Actions</th>
+                        </tr></thead>
+                        <tbody id="rawMaterialsBody">
+                            <tr class="empty-row"><td colspan="8" class="empty-state"><i class="fas fa-wheat-awn"></i><p data-i18n="noRawMaterials">No raw materials yet</p></td></tr>
+                        </tbody>
+                    </table>
+                </div></div></div>
+            </section>
+
+            <section class="page" id="page-stock">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="stockSearch" placeholder="Search products..." data-i18n-placeholder="searchProducts">
+                        </div>
+                        <select id="stockFilter" class="filter-select">
+                            <option value="">All Stock</option>
+                            <option value="ok">In Stock</option>
+                            <option value="low">Low Stock</option>
+                            <option value="out">Out of Stock</option>
+                        </select>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btnStockAdjust">
+                            <i class="fas fa-sliders-h"></i>
+                            <span data-i18n="stockAdjust">Stock Adjust</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="mini-stats">
+                    <div class="mini-stat"><span class="mini-stat-label" data-i18n="totalProducts">Products</span><span class="mini-stat-value" id="stkStatTotal">0</span></div>
+                    <div class="mini-stat"><span class="mini-stat-label">In Stock</span><span class="mini-stat-value" id="stkStatOk">0</span></div>
+                    <div class="mini-stat warning"><span class="mini-stat-label" data-i18n="lowStockProducts">Low</span><span class="mini-stat-value" id="stkStatLow">0</span></div>
+                    <div class="mini-stat danger"><span class="mini-stat-label" data-i18n="outOfStock">Out</span><span class="mini-stat-value" id="stkStatOut">0</span></div>
+                </div>
+                <div class="dashboard-row">
+                    <div class="card">
+                        <div class="card-header"><h3 data-i18n="currentStock">Current Stock</h3></div>
+                        <div class="card-body no-padding"><div class="table-responsive">
+                            <table class="data-table" id="stockTable">
+                                <thead><tr>
+                                    <th data-i18n="productName">Product</th><th data-i18n="category">Category</th>
+                                    <th data-i18n="stock">Stock</th><th data-i18n="minStock">Min</th><th data-i18n="status">Status</th>
+                                    <th data-i18n="actions">Actions</th>
+                                </tr></thead>
+                                <tbody id="stockTableBody"></tbody>
+                            </table>
+                        </div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3 data-i18n="stockHistory">Stock Movement</h3></div>
+                        <div class="card-body no-padding"><div class="table-responsive">
+                            <table class="data-table" id="stockMovementTable">
+                                <thead><tr>
+                                    <th data-i18n="date">Date</th><th data-i18n="productName">Product</th>
+                                    <th>Type</th><th>Qty</th><th>Reason</th>
+                                </tr></thead>
+                                <tbody id="stockMovementBody"></tbody>
+                            </table>
+                        </div></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page" id="page-expenses">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="expenseSearch" placeholder="Search expenses..." data-i18n-placeholder="searchExpenses">
+                        </div>
+                        <select id="expenseCategoryFilter" class="filter-select">
+                            <option value="" data-i18n="allCategories">All Categories</option>
+                            <option value="Rent">Rent</option>
+                            <option value="Electricity">Electricity</option>
+                            <option value="Salary">Salary</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Gas">Gas</option>
+                            <option value="Raw Materials">Raw Materials</option>
+                            <option value="Maintenance">Maintenance</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <input type="date" id="expenseDateFrom" class="filter-select" title="From">
+                        <input type="date" id="expenseDateTo" class="filter-select" title="To">
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-primary" id="btnAddExpense">
+                            <i class="fas fa-plus"></i>
+                            <span data-i18n="addExpense">Add Expense</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mini-stats">
+                    <div class="mini-stat">
+                        <span class="mini-stat-label" data-i18n="totalExpenses">Total Entries</span>
+                        <span class="mini-stat-value" id="expStatCount">0</span>
+                    </div>
+                    <div class="mini-stat danger">
+                        <span class="mini-stat-label" data-i18n="totalExpenseAmount">Total Amount</span>
+                        <span class="mini-stat-value" id="expStatAmount">৳ 0</span>
+                    </div>
+                    <div class="mini-stat">
+                        <span class="mini-stat-label" data-i18n="todaysExpense">Today</span>
+                        <span class="mini-stat-value" id="expStatToday">৳ 0</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-body no-padding">
+                        <div class="table-responsive">
+                            <table class="data-table" id="expensesTable">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="date">Date</th>
+                                        <th data-i18n="expenseCategory">Category</th>
+                                        <th data-i18n="description">Description</th>
+                                        <th data-i18n="amount">Amount</th>
+                                        <th data-i18n="paymentMethod">Payment</th>
+                                        <th data-i18n="actions">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expensesTableBody">
+                                    <tr class="empty-row">
+                                        <td colspan="6" class="empty-state">
+                                            <i class="fas fa-money-bill-wave"></i>
+                                            <p data-i18n="noExpenses">No expenses yet</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page" id="page-reports">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <select id="reportType" class="filter-select">
+                            <option value="sales">Daily/Monthly Sales</option>
+                            <option value="purchase">Purchase Report</option>
+                            <option value="expense">Expense Report</option>
+                            <option value="profit">Profit &amp; Loss</option>
+                            <option value="stock">Stock Report</option>
+                            <option value="customer-due">Customer Due</option>
+                            <option value="supplier-due">Supplier Due</option>
+                            <option value="product-sales">Product Sales</option>
+                            <option value="production">Production Report</option>
+                        </select>
+                        <input type="date" id="reportDateFrom" class="filter-select">
+                        <input type="date" id="reportDateTo" class="filter-select">
+                        <button class="btn btn-primary" id="btnGenerateReport">
+                            <i class="fas fa-chart-bar"></i>
+                            <span data-i18n="generateReport">Generate</span>
+                        </button>
+                    </div>
+                    <div class="toolbar-right">
+                        <button class="btn btn-secondary" id="btnPrintReport">
+                            <i class="fas fa-print"></i>
+                            <span data-i18n="print">Print</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3 id="reportTitle" data-i18n="reports">Report</h3></div>
+                    <div class="card-body" id="reportContent">
+                        <div class="empty-state" style="padding:40px;text-align:center;color:var(--text-muted)">
+                            <i class="fas fa-chart-bar" style="font-size:2.5rem;opacity:0.3;display:block;margin-bottom:12px"></i>
+                            <p data-i18n="selectReport">Select report type and date range, then Generate</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page" id="page-settings">
+                <div class="settings-layout">
+                    <div class="card settings-card">
+                        <div class="card-header">
+                            <h3 data-i18n="bakeryInfo">Bakery Information</h3>
+                        </div>
+                        <div class="card-body">
+                            <form id="settingsForm">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label data-i18n="bakeryName">Bakery Name</label>
+                                        <input type="text" id="setBakeryName" placeholder="Mahin Foods Products">
+                                    </div>
+                                    <div class="form-group">
+                                        <label data-i18n="phone">Phone</label>
+                                        <input type="text" id="setPhone" placeholder="+880 1XXX-XXXXXX">
+                                    </div>
+                                    <div class="form-group full-width">
+                                        <label data-i18n="address">Address</label>
+                                        <input type="text" id="setAddress" placeholder="Dhaka, Bangladesh">
+                                    </div>
+                                    <div class="form-group">
+                                        <label data-i18n="email">Email</label>
+                                        <input type="email" id="setEmail" placeholder="info@bakery.com">
+                                    </div>
+                                    <div class="form-group">
+                                        <label data-i18n="currency">Currency</label>
+                                        <select id="setCurrency">
+                                            <option value="BDT">BDT (৳)</option>
+                                            <option value="USD">USD ($)</option>
+                                            <option value="INR">INR (₹)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group full-width">
+                                        <label data-i18n="invoiceFooter">Invoice Footer</label>
+                                        <input type="text" id="setInvoiceFooter" placeholder="Thank you for your purchase!">
+                                    </div>
+                                    <div class="form-group full-width">
+                                        <label data-i18n="logo">Logo</label>
+                                        <div class="image-upload">
+                                            <input type="file" id="setLogo" accept="image/*">
+                                            <div class="image-preview" id="setLogoPreview">
+                                                <i class="fas fa-store"></i>
+                                                <span data-i18n="clickToUpload">Click to upload logo</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save"></i>
+                                        <span data-i18n="saveSettings">Save Settings</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card settings-card">
+                        <div class="card-header">
+                            <h3 data-i18n="preferences">Preferences</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label data-i18n="language">Language</label>
+                                <div class="lang-toggle" style="display:inline-flex;margin-top:6px">
+                                    <button type="button" class="lang-btn" data-lang="bn" id="setLangBn">বাং</button>
+                                    <button type="button" class="lang-btn" data-lang="en" id="setLangEn">EN</button>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-top:16px">
+                                <label data-i18n="theme">Theme</label>
+                                <div style="display:flex;gap:10px;margin-top:8px">
+                                    <button type="button" class="btn btn-secondary" id="setThemeLight">
+                                        <i class="fas fa-sun"></i> Light
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="setThemeDark">
+                                        <i class="fas fa-moon"></i> Dark
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card settings-card">
+                        <div class="card-header">
+                            <h3 data-i18n="dataManagement">Data Management</h3>
+                        </div>
+                        <div class="card-body">
+                            <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:16px" data-i18n="dataManagementDesc">
+                                Export all data as JSON backup, or import previously exported data.
+                            </p>
+                            <div style="display:flex;gap:10px;flex-wrap:wrap">
+                                <button type="button" class="btn btn-primary" id="btnExportData">
+                                    <i class="fas fa-download"></i>
+                                    <span data-i18n="exportData">Export Data</span>
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="btnImportData">
+                                    <i class="fas fa-upload"></i>
+                                    <span data-i18n="importData">Import Data</span>
+                                </button>
+                                <input type="file" id="importFileInput" accept=".json" style="display:none">
+                                <button type="button" class="btn btn-secondary" id="btnLoadDemo" style="background:linear-gradient(135deg,#e9c46a,#d4a373);color:#2c1810;border:none">
+                                    <i class="fas fa-magic"></i>
+                                    <span data-i18n="loadDemoData">Load Demo Data</span>
+                                </button>
+                                <button type="button" class="btn btn-danger" id="btnClearData">
+                                    <i class="fas fa-trash"></i>
+                                    <span data-i18n="clearAllData">Clear All Data</span>
+                                </button>
+                            </div>
+                        </div>
+
+                    <div class="card settings-card">
+                        <div class="card-header">
+                            <h3>Firebase Cloud Sync</h3>
+                            <span id="firebaseStatus" style="font-size:0.8rem;color:var(--text-muted)">Disabled</span>
+                        </div>
+                        <div class="card-body">
+                            <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:14px">
+                                Connect Firestore to backup &amp; sync data across devices. Get keys from
+                                <a href="https://console.firebase.google.com" target="_blank" rel="noopener" style="color:var(--primary-dark)">Firebase Console</a>
+                                → Project Settings → Your apps.
+                            </p>
+                            <div class="form-group" style="flex-direction:row;align-items:center;gap:10px;margin-bottom:14px">
+                                <input type="checkbox" id="fbEnabled" style="width:18px;height:18px">
+                                <label for="fbEnabled" style="margin:0">Enable Firebase Sync</label>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group full-width">
+                                    <label>API Key</label>
+                                    <input type="text" id="fbApiKey" placeholder="AIza..." autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label>Project ID</label>
+                                    <input type="text" id="fbProjectId" placeholder="my-project-id">
+                                </div>
+                                <div class="form-group">
+                                    <label>Auth Domain</label>
+                                    <input type="text" id="fbAuthDomain" placeholder="my-project.firebaseapp.com">
+                                </div>
+                                <div class="form-group">
+                                    <label>Storage Bucket</label>
+                                    <input type="text" id="fbStorageBucket" placeholder="my-project.appspot.com">
+                                </div>
+                                <div class="form-group">
+                                    <label>Messaging Sender ID</label>
+                                    <input type="text" id="fbMessagingSenderId" placeholder="123456789">
+                                </div>
+                                <div class="form-group">
+                                    <label>App ID</label>
+                                    <input type="text" id="fbAppId" placeholder="1:123:web:abc">
+                                </div>
+                            </div>
+                            <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+                                <button type="button" class="btn btn-primary" id="btnFirebaseSave">
+                                    <i class="fas fa-save"></i> Save Config
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="btnFirebaseTest">
+                                    <i class="fas fa-plug"></i> Test Connection
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="btnFirebaseUpload">
+                                    <i class="fas fa-cloud-upload-alt"></i> Upload to Cloud
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="btnFirebaseDownload">
+                                    <i class="fas fa-cloud-download-alt"></i> Download from Cloud
+                                </button>
+                            </div>
+                            <p style="margin-top:12px;font-size:0.8rem;color:var(--text-muted)">
+                                Firestore rules: allow read/write for testing, or lock down for production.
+                                Collection used: <code>bakery_data</code>
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+
+    <!-- ========== PRODUCT MODAL ========== -->
+    <div class="modal-overlay" id="productModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h2 id="productModalTitle" data-i18n="addProduct">Add Product</h2>
+                <button class="modal-close" data-close-modal="productModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="productForm" class="modal-body">
+                <input type="hidden" id="productId">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label data-i18n="productName">Product Name <span class="required">*</span></label>
+                        <input type="text" id="productName" required placeholder="e.g. Chocolate Cake">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="productCode">Product Code</label>
+                        <input type="text" id="productCode" placeholder="e.g. CK-001">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="category">Category <span class="required">*</span></label>
+                        <select id="productCategory" required>
+                            <option value="">Select Category</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="unit">Unit</label>
+                        <select id="productUnit">
+                            <option value="pcs">pcs</option>
+                            <option value="kg">kg</option>
+                            <option value="g">g</option>
+                            <option value="ltr">ltr</option>
+                            <option value="ml">ml</option>
+                            <option value="box">box</option>
+                            <option value="pack">pack</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="purchasePrice">Purchase Price <span class="required">*</span></label>
+                        <input type="number" id="productPurchasePrice" min="0" step="0.01" required placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="sellingPrice">Selling Price <span class="required">*</span></label>
+                        <input type="number" id="productSellingPrice" min="0" step="0.01" required placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="currentStock">Current Stock</label>
+                        <input type="number" id="productCurrentStock" min="0" step="1" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="minStock">Minimum Stock</label>
+                        <input type="number" id="productMinStock" min="0" step="1" value="5">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="expiryDate">Expiry Date</label>
+                        <input type="date" id="productExpiry">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="status">Status</label>
+                        <select id="productStatus">
+                            <option value="active" data-i18n="active">Active</option>
+                            <option value="inactive" data-i18n="inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label data-i18n="productImage">Product Image</label>
+                        <div class="image-upload">
+                            <input type="file" id="productImage" accept="image/*">
+                            <div class="image-preview" id="productImagePreview">
+                                <i class="fas fa-image"></i>
+                                <span data-i18n="clickToUpload">Click to upload</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-error" id="productFormError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="productModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="productForm" class="btn btn-primary" id="btnSaveProduct" data-i18n="saveProduct">Save Product</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== CATEGORY MODAL ========== -->
+    <div class="modal-overlay" id="categoryModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="categoryModalTitle" data-i18n="addCategory">Add Category</h2>
+                <button class="modal-close" data-close-modal="categoryModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="categoryForm" class="modal-body">
+                <input type="hidden" id="categoryId">
+                <div class="form-group">
+                    <label data-i18n="categoryNameEn">Name (English) <span class="required">*</span></label>
+                    <input type="text" id="categoryName" required placeholder="e.g. Cake">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="categoryNameBn">Name (বাংলা)</label>
+                    <input type="text" id="categoryNameBn" placeholder="e.g. কেক">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="status">Status</label>
+                    <select id="categoryStatus">
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+                <div class="form-error" id="categoryFormError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="categoryModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="categoryForm" class="btn btn-primary" data-i18n="saveCategory">Save Category</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== CONFIRM DELETE MODAL ========== -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h2 data-i18n="confirmDelete">Confirm Delete</h2>
+                <button class="modal-close" data-close-modal="confirmModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage" data-i18n="deleteConfirmMsg">Are you sure you want to delete this item? This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="confirmModal" data-i18n="cancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="btnConfirmDelete" data-i18n="delete">Delete</button>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- ========== SALES MEMO / INVOICE MODAL ========== -->
+    <div class="modal-overlay" id="invoiceModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h2 data-i18n="invoice">বিক্রয় মেমো</h2>
+                <div class="invoice-actions">
+                    <button class="btn btn-primary btn-sm" id="btnPrintInvoice">
+                        <i class="fas fa-print"></i> <span data-i18n="print">প্রিন্ট</span>
+                    </button>
+                    <button class="modal-close" data-close-modal="invoiceModal"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+            <div class="modal-body" id="invoiceContent">
+                <!-- Filled by JS — professional memo -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="invoiceModal" data-i18n="done">বন্ধ করুন</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========== SUPPLIER MODAL ========== -->
+    <div class="modal-overlay" id="supplierModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="supplierModalTitle" data-i18n="addSupplier">Add Supplier</h2>
+                <button class="modal-close" data-close-modal="supplierModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="supplierForm" class="modal-body">
+                <input type="hidden" id="supplierId">
+                <div class="form-group">
+                    <label data-i18n="supplierName">Supplier Name <span class="required">*</span></label>
+                    <input type="text" id="supplierName" required placeholder="e.g. ABC Traders">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="mobile">Mobile</label>
+                    <input type="text" id="supplierMobile" placeholder="01XXXXXXXXX">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="address">Address</label>
+                    <textarea id="supplierAddress" rows="2" placeholder="Address"></textarea>
+                </div>
+                <div class="form-error" id="supplierFormError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="supplierModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="supplierForm" class="btn btn-primary" data-i18n="saveSupplier">Save Supplier</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== PURCHASE MODAL ========== -->
+    <div class="modal-overlay" id="purchaseModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h2 id="purchaseModalTitle" data-i18n="addPurchase">New Purchase</h2>
+                <button class="modal-close" data-close-modal="purchaseModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="purchaseForm" class="modal-body">
+                <input type="hidden" id="purchaseId">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label data-i18n="supplier">Supplier <span class="required">*</span></label>
+                        <select id="purchaseSupplier" required>
+                            <option value="">Select Supplier</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="purchaseDate">Purchase Date</label>
+                        <input type="date" id="purchaseDate">
+                    </div>
+                </div>
+
+                <div class="purchase-items-section">
+                    <div class="section-label">
+                        <span data-i18n="products">Products</span>
+                        <button type="button" class="btn btn-sm btn-secondary" id="btnAddPurchaseItem">
+                            <i class="fas fa-plus"></i> Add Item
+                        </button>
+                    </div>
+                    <div id="purchaseItemsList">
+                        <!-- items -->
+                    </div>
+                </div>
+
+                <div class="form-grid" style="margin-top:16px">
+                    <div class="form-group">
+                        <label data-i18n="totalAmount">Total Amount</label>
+                        <input type="number" id="purchaseTotal" readonly value="0">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="paidAmount">Paid Amount</label>
+                        <input type="number" id="purchasePaid" min="0" step="0.01" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="dueAmount">Due Amount</label>
+                        <input type="number" id="purchaseDue" readonly value="0">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="paymentMethod">Payment Method</label>
+                        <select id="purchasePaymentMethod">
+                            <option value="Cash">Cash</option>
+                            <option value="bKash">bKash</option>
+                            <option value="Nagad">Nagad</option>
+                            <option value="Card">Card</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label data-i18n="note">Note</label>
+                        <input type="text" id="purchaseNote" placeholder="Optional note">
+                    </div>
+                </div>
+                <div class="form-error" id="purchaseFormError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="purchaseModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="purchaseForm" class="btn btn-primary" data-i18n="savePurchase">Save Purchase</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== PURCHASE VIEW MODAL ========== -->
+    <div class="modal-overlay" id="purchaseViewModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h2 data-i18n="purchaseDetails">Purchase Details</h2>
+                <button class="modal-close" data-close-modal="purchaseViewModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="purchaseViewContent"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="purchaseViewModal" data-i18n="done">Done</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========== CUSTOMER MODAL ========== -->
+    <div class="modal-overlay" id="customerModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="customerModalTitle" data-i18n="addCustomer">Add Customer</h2>
+                <button class="modal-close" data-close-modal="customerModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="customerForm" class="modal-body">
+                <input type="hidden" id="customerId">
+                <div class="form-group">
+                    <label data-i18n="customerName">Customer Name <span class="required">*</span></label>
+                    <input type="text" id="customerName" required placeholder="e.g. Karim Ahmed">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="mobile">Mobile</label>
+                    <input type="text" id="customerMobile" placeholder="01XXXXXXXXX">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="address">Address</label>
+                    <textarea id="customerAddress" rows="2" placeholder="Address"></textarea>
+                </div>
+                <div class="form-error" id="customerFormError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="customerModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="customerForm" class="btn btn-primary" data-i18n="saveCustomer">Save Customer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== CUSTOMER LEDGER MODAL ========== -->
+    <div class="modal-overlay" id="customerLedgerModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h2 id="customerLedgerTitle" data-i18n="customerLedger">Customer Ledger</h2>
+                <button class="modal-close" data-close-modal="customerLedgerModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="customerLedgerContent"></div>
+            <div class="modal-footer" style="flex-wrap:wrap;gap:8px">
+                <button type="button" class="btn btn-secondary" id="btnCustPrint" onclick="Customers.printSummary()">
+                    <i class="fas fa-print"></i> Print
+                </button>
+                <button type="button" class="btn btn-secondary" id="btnCustExcel" onclick="Customers.exportExcel()">
+                    <i class="fas fa-file-excel"></i> Excel
+                </button>
+                <button type="button" class="btn btn-secondary" id="btnCustPdf" onclick="Customers.exportPDF()">
+                    <i class="fas fa-file-pdf"></i> PDF
+                </button>
+                <button type="button" class="btn btn-primary" data-close-modal="customerLedgerModal" data-i18n="done">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== RECEIVE PAYMENT MODAL ========== -->
+    <div class="modal-overlay" id="receivePaymentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 data-i18n="receivePayment">Receive Payment</h2>
+                <button class="modal-close" data-close-modal="receivePaymentModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="receivePaymentForm" class="modal-body">
+                <input type="hidden" id="receiveCustomerId">
+                <p id="receiveCustomerInfo" style="margin-bottom:14px;color:var(--text-secondary)"></p>
+                <div class="form-group">
+                    <label data-i18n="dueAmount">Current Due</label>
+                    <input type="text" id="receiveCurrentDue" readonly>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="paidAmount">Receive Amount <span class="required">*</span></label>
+                    <input type="number" id="receiveAmount" min="0.01" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="paymentMethod">Payment Method</label>
+                    <select id="receivePaymentMethod">
+                        <option value="Cash">Cash</option>
+                        <option value="bKash">bKash</option>
+                        <option value="Nagad">Nagad</option>
+                        <option value="Card">Card</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="note">Note</label>
+                    <input type="text" id="receiveNote" placeholder="Optional">
+                </div>
+                <div class="form-error" id="receivePaymentError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="receivePaymentModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="receivePaymentForm" class="btn btn-primary" data-i18n="receivePayment">Receive</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========== EXPENSE MODAL ========== -->
+    <div class="modal-overlay" id="expenseModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="expenseModalTitle" data-i18n="addExpense">Add Expense</h2>
+                <button class="modal-close" data-close-modal="expenseModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="expenseForm" class="modal-body">
+                <input type="hidden" id="expenseId">
+                <div class="form-group">
+                    <label data-i18n="expenseCategory">Category <span class="required">*</span></label>
+                    <select id="expenseCategory" required>
+                        <option value="Rent">Rent</option>
+                        <option value="Electricity">Electricity</option>
+                        <option value="Salary">Salary</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Gas">Gas</option>
+                        <option value="Raw Materials">Raw Materials</option>
+                        <option value="Maintenance">Maintenance</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="description">Description</label>
+                    <input type="text" id="expenseDescription" placeholder="e.g. Monthly shop rent">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="amount">Amount <span class="required">*</span></label>
+                    <input type="number" id="expenseAmount" min="0.01" step="0.01" required placeholder="0">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="date">Date</label>
+                    <input type="date" id="expenseDate">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="paymentMethod">Payment Method</label>
+                    <select id="expensePaymentMethod">
+                        <option value="Cash">Cash</option>
+                        <option value="bKash">bKash</option>
+                        <option value="Nagad">Nagad</option>
+                        <option value="Card">Card</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-error" id="expenseFormError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="expenseModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="expenseForm" class="btn btn-primary" data-i18n="saveExpense">Save Expense</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ORDER MODAL -->
+    <div class="modal-overlay" id="orderModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h2 id="orderModalTitle" data-i18n="addOrder">New Order</h2>
+                <button class="modal-close" data-close-modal="orderModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="orderForm" class="modal-body">
+                <input type="hidden" id="orderId">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label data-i18n="customer">Customer</label>
+                        <select id="orderCustomer"><option value="">Walk-in</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="status">Status</label>
+                        <select id="orderStatus">
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="processing">Processing</option>
+                            <option value="ready">Ready</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="date">Date</label>
+                        <input type="date" id="orderDate">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="paymentMethod">Payment</label>
+                        <select id="orderPaymentMethod">
+                            <option value="Cash">Cash</option>
+                            <option value="bKash">bKash</option>
+                            <option value="Nagad">Nagad</option>
+                            <option value="Card">Card</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="purchase-items-section">
+                    <div class="section-label"><span data-i18n="products">Products</span>
+                        <button type="button" class="btn btn-sm btn-secondary" id="btnAddOrderItem"><i class="fas fa-plus"></i> Add</button>
+                    </div>
+                    <div id="orderItemsList"></div>
+                </div>
+                <div class="form-grid" style="margin-top:16px">
+                    <div class="form-group"><label data-i18n="total">Total</label><input type="number" id="orderTotal" readonly value="0"></div>
+                    <div class="form-group"><label data-i18n="paidAmount">Paid</label><input type="number" id="orderPaid" min="0" step="0.01" value="0"></div>
+                    <div class="form-group"><label data-i18n="dueAmount">Due</label><input type="number" id="orderDue" readonly value="0"></div>
+                    <div class="form-group"><label data-i18n="note">Note</label><input type="text" id="orderNote"></div>
+                </div>
+                <div class="form-error" id="orderFormError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="orderModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="orderForm" class="btn btn-primary" data-i18n="saveOrder">Save Order</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STOCK ADJUST MODAL -->
+    <div class="modal-overlay" id="stockAdjustModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 data-i18n="stockAdjust">Stock Adjustment</h2>
+                <button class="modal-close" data-close-modal="stockAdjustModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="stockAdjustForm" class="modal-body">
+                <div class="form-group">
+                    <label data-i18n="productName">Product <span class="required">*</span></label>
+                    <select id="adjustProduct" required><option value="">Select</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="adjustType">
+                        <option value="in">Stock In (+)</option>
+                        <option value="out">Stock Out (−)</option>
+                        <option value="set">Set Exact Qty</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Quantity <span class="required">*</span></label>
+                    <input type="number" id="adjustQty" min="0" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label>Reason</label>
+                    <input type="text" id="adjustReason" placeholder="e.g. Damage, Count correction">
+                </div>
+                <div class="form-error" id="stockAdjustError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="stockAdjustModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="stockAdjustForm" class="btn btn-primary" data-i18n="save">Save</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- RAW MATERIAL MODAL -->
+    <div class="modal-overlay" id="rawModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="rawModalTitle" data-i18n="addRawMaterial">Add Raw Material</h2>
+                <button class="modal-close" data-close-modal="rawModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="rawForm" class="modal-body">
+                <input type="hidden" id="rawId">
+                <div class="form-group">
+                    <label data-i18n="name">Name <span class="required">*</span></label>
+                    <input type="text" id="rawName" required placeholder="e.g. Flour">
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label data-i18n="unit">Unit</label>
+                        <select id="rawUnit">
+                            <option value="kg">kg</option>
+                            <option value="g">g</option>
+                            <option value="ltr">ltr</option>
+                            <option value="ml">ml</option>
+                            <option value="pcs">pcs</option>
+                            <option value="pack">pack</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="currentStock">Current Stock</label>
+                        <input type="number" id="rawStock" min="0" step="0.01" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="minStock">Min Stock</label>
+                        <input type="number" id="rawMinStock" min="0" step="0.01" value="5">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="purchasePrice">Purchase Price</label>
+                        <input type="number" id="rawPrice" min="0" step="0.01" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="supplier">Supplier</label>
+                        <select id="rawSupplier"><option value="">—</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="expiryDate">Expiry Date</label>
+                        <input type="date" id="rawExpiry">
+                    </div>
+                </div>
+                <div class="form-error" id="rawFormError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="rawModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="rawForm" class="btn btn-primary" data-i18n="save">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRODUCTION MODAL -->
+    <div class="modal-overlay" id="productionModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h2 data-i18n="addProduction">New Production</h2>
+                <button class="modal-close" data-close-modal="productionModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="productionForm" class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label data-i18n="productName">Finished Product <span class="required">*</span></label>
+                        <select id="prodProduct" required><option value="">Select Product</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="qty">Quantity Produced <span class="required">*</span></label>
+                        <input type="number" id="prodQty" min="0.01" step="0.01" value="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="date">Production Date</label>
+                        <input type="date" id="prodDate">
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="note">Note</label>
+                        <input type="text" id="prodNote">
+                    </div>
+                </div>
+                <div class="purchase-items-section">
+                    <div class="section-label">
+                        <span data-i18n="rawMaterialsUsed">Raw Materials Used</span>
+                        <button type="button" class="btn btn-sm btn-secondary" id="btnAddRawItem"><i class="fas fa-plus"></i> Add</button>
+                    </div>
+                    <div id="prodRawItemsList"></div>
+                </div>
+                <div class="form-error" id="productionFormError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="productionModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="productionForm" class="btn btn-primary" data-i18n="saveProduction">Complete Production</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ========== SUPPLIER LEDGER MODAL ========== -->
+    <div class="modal-overlay" id="supplierLedgerModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h2 id="supplierLedgerTitle">Supplier Ledger</h2>
+                <button class="modal-close" data-close-modal="supplierLedgerModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="supplierLedgerContent"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="supplierLedgerModal" data-i18n="done">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== SUPPLIER PAYMENT MODAL ========== -->
+    <div class="modal-overlay" id="supplierPaymentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 data-i18n="paySupplier">Pay Supplier</h2>
+                <button class="modal-close" data-close-modal="supplierPaymentModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="supplierPaymentForm" class="modal-body">
+                <input type="hidden" id="paySupplierId">
+                <p id="paySupplierInfo" style="margin-bottom:14px;color:var(--text-secondary)"></p>
+                <div class="form-group">
+                    <label data-i18n="dueAmount">Current Due</label>
+                    <input type="text" id="paySupplierCurrentDue" readonly>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="paidAmount">Pay Amount <span class="required">*</span></label>
+                    <input type="number" id="paySupplierAmount" min="0.01" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="paymentMethod">Payment Method</label>
+                    <select id="paySupplierMethod">
+                        <option value="Cash">Cash</option>
+                        <option value="bKash">bKash</option>
+                        <option value="Nagad">Nagad</option>
+                        <option value="Card">Card</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="note">Note</label>
+                    <input type="text" id="paySupplierNote" placeholder="Optional">
+                </div>
+                <div class="form-error" id="supplierPaymentError"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="supplierPaymentModal" data-i18n="cancel">Cancel</button>
+                <button type="submit" form="supplierPaymentForm" class="btn btn-primary" data-i18n="paySupplier">Pay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="i18n.js"></script>
+    <script src="storage.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="categories.js"></script>
+    <script src="products.js"></script>
+    <script src="pos.js"></script>
+    <script src="suppliers.js"></script>
+    <script src="purchases.js"></script>
+    <script src="customers.js"></script>
+    <script src="expenses.js"></script>
+    <script src="settings.js"></script>
+    <script src="reports.js"></script>
+    <script src="raw-materials.js"></script>
+    <script src="production.js"></script>
+    <script src="stock.js"></script>
+    <script src="orders.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="firebase-sync.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
