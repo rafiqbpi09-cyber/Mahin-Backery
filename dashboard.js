@@ -68,13 +68,22 @@ function updateDashboard() {
     const pendingOrders = orders.filter(o => o.status === 'pending' || o.status === 'Pending');
     document.getElementById('pendingOrders').textContent = pendingOrders.length;
 
-    // Payment Summary (from all sales or today's)
+    // Payment Summary
     const allPaid = sales.reduce((sum, s) => sum + (Number(s.paidAmount) || 0), 0);
-    const allDue = sales.reduce((sum, s) => sum + (Number(s.dueAmount) || 0), 0);
+    // Total Customer Due = sum of each customer's due balance
+    const dueCustomers = customers.filter(c => (Number(c.due) || 0) > 0);
+    const allCustomerDue = dueCustomers.reduce((sum, c) => sum + (Number(c.due) || 0), 0);
     document.getElementById('paidAmount').textContent = Storage.formatCurrency(allPaid);
-    document.getElementById('dueAmount').textContent = Storage.formatCurrency(allDue);
+    document.getElementById('dueAmount').textContent = Storage.formatCurrency(allCustomerDue);
+    const dueCountEl = document.getElementById('dueCustomerCount');
+    if (dueCountEl) {
+        const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
+        dueCountEl.textContent = lang === 'bn'
+            ? `${dueCustomers.length} জন কাস্টমার`
+            : `${dueCustomers.length} customers`;
+    }
 
-    const totalPayment = allPaid + allDue;
+    const totalPayment = allPaid + allCustomerDue;
     const paidPercent = totalPayment > 0 ? Math.round((allPaid / totalPayment) * 100) : 0;
     document.getElementById('paymentProgress').style.width = paidPercent + '%';
     document.getElementById('paymentProgressText').textContent = paidPercent + '% Paid';
@@ -292,16 +301,12 @@ function setupChartFilters() {
  * Bind click on Due Amount → open full due list
  */
 function setupDueClick() {
-    const dueItem = document.querySelector('.payment-item.due');
+    const dueItem = document.getElementById('totalCustomerDueCard') || document.querySelector('.payment-item.due');
     if (dueItem && !dueItem.dataset.bound) {
         dueItem.dataset.bound = '1';
         dueItem.style.cursor = 'pointer';
-        dueItem.title = 'Click to view due list';
+        dueItem.title = 'Click to view customer due list';
         dueItem.addEventListener('click', () => showDueList());
-    }
-    const dueEl = document.getElementById('dueAmount');
-    if (dueEl) {
-        dueEl.style.cursor = 'pointer';
     }
 }
 
@@ -345,35 +350,72 @@ function showDueList() {
     }
 
     const title = modal.querySelector('#dueListTitle');
-    if (title) title.textContent = isBn ? 'মোট বাকি তালিকা' : 'Total Due List';
+    if (title) title.textContent = isBn ? 'মোট কাস্টমার ডিউ' : 'Total Customer Due';
 
     const body = modal.querySelector('#dueListBody');
     const fmt = (n) => Storage.formatCurrency(n);
     const fmtDate = (d) => d ? new Date(d).toLocaleDateString(isBn ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 
+    // Per-customer due memos count
+    const memoCountByCust = {};
+    sales.forEach(s => {
+        const key = s.customerId || '_walkin';
+        memoCountByCust[key] = (memoCountByCust[key] || 0) + 1;
+    });
+
     let html = `
         <div class="mini-stats" style="margin-bottom:16px">
+            <div class="mini-stat">
+                <span class="mini-stat-label">${isBn ? 'ডিউ কাস্টমার' : 'Customers with Due'}</span>
+                <span class="mini-stat-value">${customers.length}</span>
+            </div>
+            <div class="mini-stat">
+                <span class="mini-stat-label">${isBn ? 'মোট কাস্টমার ডিউ' : 'Total Customer Due'}</span>
+                <span class="mini-stat-value" style="color:var(--danger)">${fmt(totalDueCust)}</span>
+            </div>
             <div class="mini-stat">
                 <span class="mini-stat-label">${isBn ? 'বাকি মেমো' : 'Due Memos'}</span>
                 <span class="mini-stat-value">${sales.length}</span>
             </div>
             <div class="mini-stat">
-                <span class="mini-stat-label">${isBn ? 'মোট বাকি (মেমো)' : 'Total Due (Sales)'}</span>
+                <span class="mini-stat-label">${isBn ? 'মেমো বাকি' : 'Memo Due Total'}</span>
                 <span class="mini-stat-value" style="color:var(--danger)">${fmt(totalDueSales)}</span>
-            </div>
-            <div class="mini-stat">
-                <span class="mini-stat-label">${isBn ? 'বাকি গ্রাহক' : 'Customers with Due'}</span>
-                <span class="mini-stat-value">${customers.length}</span>
-            </div>
-            <div class="mini-stat">
-                <span class="mini-stat-label">${isBn ? 'গ্রাহক বাকি' : 'Customer Due'}</span>
-                <span class="mini-stat-value" style="color:var(--danger)">${fmt(totalDueCust)}</span>
             </div>
         </div>
 
-        <h4 style="margin:12px 0 8px;font-size:0.95rem">${isBn ? 'বাকি মেমো তালিকা' : 'Due Memos'}</h4>
+        <h4 style="margin:12px 0 8px;font-size:0.95rem">
+            ${isBn ? 'কাস্টমার ডিউ লিস্ট' : 'Customer Due List'}
+            <span style="font-weight:500;color:var(--text-muted);font-size:0.85rem">(${customers.length})</span>
+        </h4>
     `;
 
+    if (!customers.length) {
+        html += `<p style="color:var(--text-muted);padding:12px 0">${isBn ? 'কোনো কাস্টমারের ডিউ নেই। বাকি সেলের জন্য POS-এ গ্রাহক সিলেক্ট করুন।' : 'No customer dues. Select a customer on POS for credit sales.'}</p>`;
+    } else {
+        html += `<div class="table-responsive"><table class="data-table">
+            <thead><tr>
+                <th>#</th>
+                <th>${isBn ? 'কাস্টমার' : 'Customer'}</th>
+                <th>${isBn ? 'মোবাইল' : 'Mobile'}</th>
+                <th style="text-align:center">${isBn ? 'মেমো' : 'Memos'}</th>
+                <th style="text-align:right">${isBn ? 'ডিউ' : 'Due'}</th>
+            </tr></thead><tbody>
+            ${customers.map((c, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td><strong>${escapeHtml(c.name || '')}</strong></td>
+                    <td>${escapeHtml(c.mobile || '—')}</td>
+                    <td style="text-align:center">${memoCountByCust[c.id] || 0}</td>
+                    <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(c.due)}</td>
+                </tr>`).join('')}
+            <tr style="background:var(--bg-body)">
+                <td colspan="4" style="text-align:right;font-weight:700">${isBn ? 'মোট' : 'Total'}</td>
+                <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(totalDueCust)}</td>
+            </tr>
+            </tbody></table></div>`;
+    }
+
+    html += `<h4 style="margin:20px 0 8px;font-size:0.95rem">${isBn ? 'বাকি মেমো তালিকা' : 'Due Memos'}</h4>`;
     if (!sales.length) {
         html += `<p style="color:var(--text-muted);padding:12px 0">${isBn ? 'কোনো বাকি মেমো নেই' : 'No due memos'}</p>`;
     } else {
@@ -400,25 +442,6 @@ function showDueList() {
                             <i class="fas fa-file-invoice"></i>
                         </button>
                     </td>
-                </tr>`).join('')}
-            </tbody></table></div>`;
-    }
-
-    html += `<h4 style="margin:20px 0 8px;font-size:0.95rem">${isBn ? 'গ্রাহক অনুযায়ী বাকি' : 'Due by Customer'}</h4>`;
-    if (!customers.length) {
-        html += `<p style="color:var(--text-muted);padding:12px 0">${isBn ? 'কোনো গ্রাহকের বাকি নেই (Walk-in বাকি উপরে দেখুন)' : 'No customer dues (see Walk-in dues above)'}</p>`;
-    } else {
-        html += `<div class="table-responsive"><table class="data-table">
-            <thead><tr>
-                <th>${isBn ? 'গ্রাহক' : 'Customer'}</th>
-                <th>${isBn ? 'মোবাইল' : 'Mobile'}</th>
-                <th style="text-align:right">${isBn ? 'বাকি' : 'Due'}</th>
-            </tr></thead><tbody>
-            ${customers.map(c => `
-                <tr>
-                    <td>${escapeHtml(c.name || '')}</td>
-                    <td>${escapeHtml(c.mobile || '—')}</td>
-                    <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(c.due)}</td>
                 </tr>`).join('')}
             </tbody></table></div>`;
     }
