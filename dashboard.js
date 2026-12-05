@@ -392,6 +392,7 @@ function showDueList() {
     if (!customers.length) {
         html += `<p style="color:var(--text-muted);padding:12px 0">${isBn ? 'কোনো কাস্টমারের ডিউ নেই। বাকি সেলের জন্য POS-এ গ্রাহক সিলেক্ট করুন।' : 'No customer dues. Select a customer on POS for credit sales.'}</p>`;
     } else {
+        html += `<p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px">${isBn ? 'কাস্টমারে ক্লিক করুন — কী কী পণ্য নিয়েছে দেখতে পাবেন' : 'Click a customer to see products taken'}</p>`;
         html += `<div class="table-responsive"><table class="data-table">
             <thead><tr>
                 <th>#</th>
@@ -399,18 +400,24 @@ function showDueList() {
                 <th>${isBn ? 'মোবাইল' : 'Mobile'}</th>
                 <th style="text-align:center">${isBn ? 'মেমো' : 'Memos'}</th>
                 <th style="text-align:right">${isBn ? 'ডিউ' : 'Due'}</th>
+                <th></th>
             </tr></thead><tbody>
             ${customers.map((c, i) => `
-                <tr>
+                <tr class="due-cust-row" data-cust-id="${c.id}" style="cursor:pointer">
                     <td>${i + 1}</td>
                     <td><strong>${escapeHtml(c.name || '')}</strong></td>
                     <td>${escapeHtml(c.mobile || '—')}</td>
                     <td style="text-align:center">${memoCountByCust[c.id] || 0}</td>
                     <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(c.due)}</td>
+                    <td><i class="fas fa-chevron-down due-chevron" style="color:var(--text-muted);font-size:0.75rem"></i></td>
+                </tr>
+                <tr class="due-cust-detail" data-cust-id="${c.id}" style="display:none">
+                    <td colspan="6" style="background:var(--bg-body);padding:12px 16px" id="due-detail-${c.id}"></td>
                 </tr>`).join('')}
             <tr style="background:var(--bg-body)">
                 <td colspan="4" style="text-align:right;font-weight:700">${isBn ? 'মোট' : 'Total'}</td>
                 <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(totalDueCust)}</td>
+                <td></td>
             </tr>
             </tbody></table></div>`;
     }
@@ -430,7 +437,7 @@ function showDueList() {
                 <th></th>
             </tr></thead><tbody>
             ${sales.map(s => `
-                <tr>
+                <tr class="due-memo-row" data-sale-id="${s.id}" style="cursor:pointer">
                     <td>${escapeHtml(s.invoiceNo || '')}</td>
                     <td>${fmtDate(s.date)}</td>
                     <td>${escapeHtml(s.customerName || (isBn ? 'নগদ/Walk-in' : 'Walk-in'))}</td>
@@ -438,18 +445,105 @@ function showDueList() {
                     <td style="text-align:right">${fmt(s.paidAmount)}</td>
                     <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(s.dueAmount)}</td>
                     <td>
-                        <button type="button" class="btn btn-sm btn-secondary due-open-memo" data-id="${s.id}">
+                        <button type="button" class="btn btn-sm btn-secondary due-open-memo" data-id="${s.id}" title="Memo">
                             <i class="fas fa-file-invoice"></i>
                         </button>
                     </td>
+                </tr>
+                <tr class="due-memo-detail" data-sale-id="${s.id}" style="display:none">
+                    <td colspan="7" style="background:var(--bg-body);padding:10px 14px" id="due-memo-detail-${s.id}"></td>
                 </tr>`).join('')}
             </tbody></table></div>`;
     }
 
     body.innerHTML = html;
 
+    // Build product detail HTML for a sale
+    const productsHtml = (sale) => {
+        const items = sale.items || [];
+        if (!items.length) return `<span style="color:var(--text-muted)">${isBn ? 'কোনো আইটেম নেই' : 'No items'}</span>`;
+        return `<table style="width:100%;font-size:0.85rem;border-collapse:collapse">
+            <thead><tr style="border-bottom:1px solid var(--border-light)">
+                <th style="text-align:left;padding:4px 6px">${isBn ? 'পণ্য' : 'Product'}</th>
+                <th style="text-align:center;padding:4px 6px">${isBn ? 'পরিমাণ' : 'Qty'}</th>
+                <th style="text-align:right;padding:4px 6px">${isBn ? 'দর' : 'Rate'}</th>
+                <th style="text-align:right;padding:4px 6px">${isBn ? 'মোট' : 'Total'}</th>
+            </tr></thead>
+            <tbody>
+            ${items.map(it => `<tr>
+                <td style="padding:4px 6px">${escapeHtml(it.name || '')}</td>
+                <td style="text-align:center;padding:4px 6px">${it.qty}</td>
+                <td style="text-align:right;padding:4px 6px">${fmt(it.price)}</td>
+                <td style="text-align:right;padding:4px 6px">${fmt(it.total != null ? it.total : (it.price * it.qty))}</td>
+            </tr>`).join('')}
+            </tbody></table>`;
+    };
+
+    // Customer row → expand all their due memos + products
+    body.querySelectorAll('.due-cust-row').forEach(row => {
+        row.addEventListener('click', () => {
+            const custId = row.getAttribute('data-cust-id');
+            const detailRow = body.querySelector(`.due-cust-detail[data-cust-id="${custId}"]`);
+            const cell = document.getElementById('due-detail-' + custId);
+            const chevron = row.querySelector('.due-chevron');
+            if (!detailRow || !cell) return;
+
+            const isOpen = detailRow.style.display !== 'none';
+            // close others
+            body.querySelectorAll('.due-cust-detail').forEach(r => { r.style.display = 'none'; });
+            body.querySelectorAll('.due-cust-row .due-chevron').forEach(c => { c.className = 'fas fa-chevron-down due-chevron'; c.style.color = 'var(--text-muted)'; });
+
+            if (isOpen) return;
+
+            const custSales = sales.filter(s => s.customerId === custId);
+            if (!custSales.length) {
+                cell.innerHTML = `<span style="color:var(--text-muted)">${isBn ? 'এই কাস্টমারের বাকি মেমো পাওয়া যায়নি' : 'No due memos for this customer'}</span>`;
+            } else {
+                cell.innerHTML = custSales.map(s => `
+                    <div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed var(--border-light)">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
+                            <strong>${escapeHtml(s.invoiceNo || '')}</strong>
+                            <span style="font-size:0.8rem;color:var(--text-muted)">${fmtDate(s.date)}</span>
+                            <span style="color:var(--danger);font-weight:600">${isBn ? 'বাকি' : 'Due'}: ${fmt(s.dueAmount)}</span>
+                            <button type="button" class="btn btn-sm btn-secondary due-open-memo" data-id="${s.id}">
+                                <i class="fas fa-file-invoice"></i> ${isBn ? 'মেমো' : 'Memo'}
+                            </button>
+                        </div>
+                        ${productsHtml(s)}
+                    </div>`).join('');
+            }
+            detailRow.style.display = '';
+            if (chevron) { chevron.className = 'fas fa-chevron-up due-chevron'; chevron.style.color = 'var(--primary)'; }
+
+            cell.querySelectorAll('.due-open-memo').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (window.POS && POS.openMemoById) POS.openMemoById(btn.getAttribute('data-id'));
+                });
+            });
+        });
+    });
+
+    // Memo row → expand products
+    body.querySelectorAll('.due-memo-row').forEach(row => {
+        row.addEventListener('click', (e) => {
+            if (e.target.closest('.due-open-memo')) return;
+            const saleId = row.getAttribute('data-sale-id');
+            const detailRow = body.querySelector(`.due-memo-detail[data-sale-id="${saleId}"]`);
+            const cell = document.getElementById('due-memo-detail-' + saleId);
+            if (!detailRow || !cell) return;
+            const isOpen = detailRow.style.display !== 'none';
+            body.querySelectorAll('.due-memo-detail').forEach(r => { r.style.display = 'none'; });
+            if (isOpen) return;
+            const sale = sales.find(s => s.id === saleId);
+            cell.innerHTML = sale ? productsHtml(sale) : '';
+            detailRow.style.display = '';
+        });
+    });
+
     body.querySelectorAll('.due-open-memo').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
             const id = btn.getAttribute('data-id');
             if (window.POS && POS.openMemoById) POS.openMemoById(id);
         });
