@@ -517,7 +517,7 @@ const POS = {
                 <button type="button" class="btn btn-secondary btn-sm" id="btnMemoPrintThermal" title="80mm Thermal">
                     <i class="fas fa-receipt"></i> ${isBn ? 'থার্মাল রিসিট' : 'Thermal'}
                 </button>
-                <button type="button" class="btn btn-secondary btn-sm" id="btnMemoWhatsApp">
+                <button type="button" class="btn btn-sm" id="btnMemoWhatsApp" style="background:#25D366;color:#fff;border:none;box-shadow:0 2px 8px rgba(37,211,102,0.35)">
                     <i class="fab fa-whatsapp"></i> WhatsApp
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" id="btnMemoCopy">
@@ -609,8 +609,7 @@ const POS = {
         if (headerPrint) headerPrint.onclick = () => doPrint('a4');
 
         document.getElementById('btnMemoWhatsApp')?.addEventListener('click', () => {
-            const text = this.buildMemoText(sale, settings, isBn);
-            window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+            this.shareMemoWhatsApp(sale, settings, isBn);
         });
         document.getElementById('btnMemoCopy')?.addEventListener('click', async () => {
             const text = this.buildMemoText(sale, settings, isBn);
@@ -721,29 +720,104 @@ const POS = {
         }
     },
 
+    /**
+     * Full memo text — same structure as A4 printed memo (for WhatsApp)
+     */
     buildMemoText(sale, settings, isBn) {
-        const lines = [];
-        lines.push(`*${settings.bakeryName || 'Bakery'}*`);
-        if (settings.phone) lines.push(settings.phone);
-        if (settings.address) lines.push(settings.address);
-        lines.push('────────────────');
-        lines.push(`${isBn ? 'মেমো' : 'Memo'}: ${sale.invoiceNo}`);
-        lines.push(`${isBn ? 'তারিখ' : 'Date'}: ${new Date(sale.date).toLocaleString()}`);
-        lines.push(`${isBn ? 'গ্রাহক' : 'Customer'}: ${sale.customerName || 'Walk-in'}`);
-        lines.push('────────────────');
-        (sale.items || []).forEach((it, i) => {
-            lines.push(`${i + 1}. ${it.name}`);
-            lines.push(`   ${it.qty} × ${Storage.formatCurrency(it.price)} = ${Storage.formatCurrency(it.total)}`);
+        const dateStr = new Date(sale.date).toLocaleString(isBn ? 'bn-BD' : 'en-GB', {
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
         });
-        lines.push('────────────────');
+        const status = sale.status === 'due' || (sale.dueAmount > 0)
+            ? (isBn ? 'বাকি আছে' : 'DUE')
+            : (isBn ? 'পরিশোধিত' : 'PAID');
+        const changeAmt = sale.changeAmount || Math.max(0, (sale.paidAmount || 0) - (sale.grandTotal || 0));
+        const line = '────────────────────────';
+        const lines = [];
+
+        lines.push(`*${settings.bakeryName || 'Bakery'}*`);
+        if (settings.address) lines.push(settings.address);
+        if (settings.phone) lines.push(`${isBn ? 'ফোন' : 'Phone'}: ${settings.phone}`);
+        if (settings.email) lines.push(settings.email);
+        lines.push(line);
+        lines.push(`*${isBn ? 'বিক্রয় মেমো' : 'SALES MEMO'}*`);
+        lines.push(line);
+        lines.push(`${isBn ? 'মেমো নং' : 'Memo No'}: *${sale.invoiceNo}*`);
+        lines.push(`${isBn ? 'তারিখ' : 'Date'}: ${dateStr}`);
+        lines.push(`${isBn ? 'গ্রাহক' : 'Customer'}: ${sale.customerName || (isBn ? 'নগদ গ্রাহক' : 'Walk-in')}`);
+        lines.push(`${isBn ? 'পেমেন্ট' : 'Payment'}: ${sale.paymentMethod || 'Cash'}`);
+        lines.push(`${isBn ? 'স্ট্যাটাস' : 'Status'}: *${status}*`);
+        lines.push(line);
+        lines.push(`*${isBn ? 'পণ্য তালিকা' : 'Items'}*`);
+        (sale.items || []).forEach((it, i) => {
+            const total = it.total != null ? it.total : (Number(it.price) || 0) * (Number(it.qty) || 0);
+            lines.push(`${i + 1}. ${it.name}`);
+            lines.push(`   ${it.qty} × ${Storage.formatCurrency(it.price)} = *${Storage.formatCurrency(total)}*`);
+        });
+        lines.push(line);
         lines.push(`${isBn ? 'সাবটোটাল' : 'Subtotal'}: ${Storage.formatCurrency(sale.subtotal)}`);
-        if (sale.discount > 0) lines.push(`${isBn ? 'ডিসকাউন্ট' : 'Discount'}: −${Storage.formatCurrency(sale.discount)}`);
-        lines.push(`*${isBn ? 'মোট' : 'Total'}: ${Storage.formatCurrency(sale.grandTotal)}*`);
-        lines.push(`${isBn ? 'পরিশোধ' : 'Paid'}: ${Storage.formatCurrency(sale.paidAmount)} (${sale.paymentMethod || 'Cash'})`);
-        if (sale.dueAmount > 0) lines.push(`${isBn ? 'বাকি' : 'Due'}: ${Storage.formatCurrency(sale.dueAmount)}`);
-        lines.push('────────────────');
-        lines.push(settings.invoiceFooter || (isBn ? 'আবার আসবেন!' : 'Thank you!'));
+        if (sale.discount > 0) {
+            lines.push(`${isBn ? 'ডিসকাউন্ট' : 'Discount'}: −${Storage.formatCurrency(sale.discount)}`);
+        }
+        lines.push(`*${isBn ? 'সর্বমোট' : 'Grand Total'}: ${Storage.formatCurrency(sale.grandTotal)}*`);
+        lines.push(`${isBn ? 'পরিশোধিত' : 'Paid'}: ${Storage.formatCurrency(sale.paidAmount)}`);
+        if ((sale.dueAmount || 0) > 0) {
+            lines.push(`*${isBn ? 'বাকি' : 'Due'}: ${Storage.formatCurrency(sale.dueAmount)}*`);
+        }
+        if (changeAmt > 0) {
+            lines.push(`${isBn ? 'ফেরত' : 'Change'}: ${Storage.formatCurrency(changeAmt)}`);
+        }
+        lines.push(line);
+        lines.push(settings.invoiceFooter || (isBn ? 'ধন্যবাদ! আবার আসবেন।' : 'Thank you! Visit again.'));
+        lines.push(`${sale.invoiceNo} · ${dateStr}`);
         return lines.join('\n');
+    },
+
+    /**
+     * Share memo on WhatsApp — same content layout as printed A4 memo
+     */
+    async shareMemoWhatsApp(sale, settings, isBn) {
+        const text = this.buildMemoText(sale, settings, isBn);
+        const btn = document.getElementById('btnMemoWhatsApp');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fab fa-whatsapp"></i> ${isBn ? 'খুলছে...' : 'Opening...'}`;
+        }
+
+        const openWa = () => {
+            // Official WhatsApp share URL with full memo text
+            const url = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);
+            window.open(url, '_blank', 'noopener');
+        };
+
+        try {
+            // Mobile: native share sheet (can pick WhatsApp) with full memo text
+            if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                await navigator.share({
+                    title: (settings.bakeryName || 'Memo') + ' — ' + (sale.invoiceNo || ''),
+                    text: text
+                });
+                showToast(isBn ? 'মেমো শেয়ার রেডি' : 'Memo ready to share', 'success');
+            } else {
+                openWa();
+                showToast(isBn ? 'WhatsApp-এ মেমো খুলেছে' : 'Memo opened in WhatsApp', 'success');
+            }
+        } catch (err) {
+            // User cancelled share or share failed → fallback WhatsApp web/app
+            if (err && err.name === 'AbortError') {
+                // cancelled — do nothing
+            } else {
+                openWa();
+            }
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fab fa-whatsapp"></i> WhatsApp`;
+                btn.style.background = '#25D366';
+                btn.style.color = '#fff';
+                btn.style.border = 'none';
+            }
+        }
     },
 
     /** Open memo by sale id or invoice no (for Reports) */
