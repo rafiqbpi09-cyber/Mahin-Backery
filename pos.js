@@ -773,50 +773,136 @@ const POS = {
         return lines.join('\n');
     },
 
-    /**
-     * Share memo on WhatsApp — same content layout as printed A4 memo
-     */
-    async shareMemoWhatsApp(sale, settings, isBn) {
-        const text = this.buildMemoText(sale, settings, isBn);
-        const btn = document.getElementById('btnMemoWhatsApp');
-        if (btn) {
-            btn.disabled = true;
-            btn.innerHTML = `<i class="fab fa-whatsapp"></i> ${isBn ? 'খুলছে...' : 'Opening...'}`;
-        }
+    /** Load html2canvas once (for memo → image) */
+    async loadHtml2Canvas() {
+        if (window.html2canvas) return window.html2canvas;
+        return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+            s.onload = () => resolve(window.html2canvas);
+            s.onerror = () => reject(new Error('html2canvas load failed'));
+            document.head.appendChild(s);
+        });
+    },
 
-        const openWa = () => {
-            // Official WhatsApp share URL with full memo text
-            const url = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);
-            window.open(url, '_blank', 'noopener');
-        };
+    /**
+     * Capture memo area as PNG Blob
+     */
+    async captureMemoImage() {
+        const area = document.getElementById('invoicePrintArea');
+        if (!area) throw new Error('Memo not found');
+        const html2canvas = await this.loadHtml2Canvas();
+
+        // Hide non-print UI while capturing
+        const toolbar = document.querySelector('.memo-toolbar');
+        const prevDisplay = toolbar ? toolbar.style.display : '';
+        if (toolbar) toolbar.style.display = 'none';
 
         try {
-            // Mobile: native share sheet (can pick WhatsApp) with full memo text
-            if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-                await navigator.share({
-                    title: (settings.bakeryName || 'Memo') + ' — ' + (sale.invoiceNo || ''),
-                    text: text
-                });
-                showToast(isBn ? 'মেমো শেয়ার রেডি' : 'Memo ready to share', 'success');
-            } else {
-                openWa();
-                showToast(isBn ? 'WhatsApp-এ মেমো খুলেছে' : 'Memo opened in WhatsApp', 'success');
-            }
-        } catch (err) {
-            // User cancelled share or share failed → fallback WhatsApp web/app
-            if (err && err.name === 'AbortError') {
-                // cancelled — do nothing
-            } else {
-                openWa();
-            }
+            const canvas = await html2canvas(area, {
+                backgroundColor: '#ffffff',
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                logging: false,
+                scrollX: 0,
+                scrollY: -window.scrollY
+            });
+            return await new Promise((resolve) => {
+                canvas.toBlob((blob) => resolve(blob), 'image/png', 1.0);
+            });
         } finally {
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = `<i class="fab fa-whatsapp"></i> WhatsApp`;
-                btn.style.background = '#25D366';
-                btn.style.color = '#fff';
-                btn.style.border = 'none';
+            if (toolbar) toolbar.style.display = prevDisplay;
+        }
+    },
+
+    /**
+     * Share memo as IMAGE on WhatsApp (not text)
+     */
+    async shareMemoWhatsApp(sale, settings, isBn) {
+        const btn = document.getElementById('btnMemoWhatsApp');
+        const resetBtn = () => {
+            if (!btn) return;
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fab fa-whatsapp"></i> WhatsApp`;
+            btn.style.background = '#25D366';
+            btn.style.color = '#fff';
+            btn.style.border = 'none';
+        };
+
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fab fa-whatsapp"></i> ${isBn ? 'ইমেজ তৈরি হচ্ছে...' : 'Creating image...'}`;
+        }
+
+        const fileName = `Memo-${(sale.invoiceNo || 'sale').replace(/[^\w\-]+/g, '_')}.png`;
+        const caption = `*${settings.bakeryName || 'Bakery'}*\n${isBn ? 'মেমো' : 'Memo'}: ${sale.invoiceNo || ''}\n${isBn ? 'মোট' : 'Total'}: ${Storage.formatCurrency(sale.grandTotal || 0)}`;
+
+        try {
+            const blob = await this.captureMemoImage();
+            if (!blob) throw new Error('Image create failed');
+
+            const file = new File([blob], fileName, { type: 'image/png' });
+
+            // 1) Best: native share with image file (mobile → pick WhatsApp)
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    files: [file],
+                    title: (settings.bakeryName || 'Memo') + ' — ' + (sale.invoiceNo || ''),
+                    text: caption
+                });
+                showToast(isBn ? 'মেমো ইমেজ শেয়ার হয়েছে' : 'Memo image shared', 'success');
+                resetBtn();
+                return;
             }
+
+            // 2) navigator.share without canShare check (some browsers)
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        files: [file],
+                        title: (settings.bakeryName || 'Memo') + ' — ' + (sale.invoiceNo || ''),
+                        text: caption
+                    });
+                    showToast(isBn ? 'মেমো ইমেজ শেয়ার হয়েছে' : 'Memo image shared', 'success');
+                    resetBtn();
+                    return;
+                } catch (e) {
+                    if (e && e.name === 'AbortError') {
+                        resetBtn();
+                        return;
+                    }
+                    // fall through to download
+                }
+            }
+
+            // 3) Desktop fallback: download PNG, then open WhatsApp
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+            // Open WhatsApp chat so user can attach the downloaded image
+            const waText = isBn
+                ? `${settings.bakeryName || 'Bakery'}\nমেমো: ${sale.invoiceNo || ''}\nমোট: ${Storage.formatCurrency(sale.grandTotal || 0)}\n\n(মেমোর ছবি ডাউনলোড হয়েছে — এখানে অ্যাটাচ করুন)`
+                : `${settings.bakeryName || 'Bakery'}\nMemo: ${sale.invoiceNo || ''}\nTotal: ${Storage.formatCurrency(sale.grandTotal || 0)}\n\n(Memo image downloaded — please attach it here)`;
+            window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(waText), '_blank', 'noopener');
+
+            showToast(
+                isBn
+                    ? 'মেমো ছবি ডাউনলোড হয়েছে — WhatsApp-এ অ্যাটাচ করুন'
+                    : 'Memo image downloaded — attach in WhatsApp',
+                'success'
+            );
+        } catch (err) {
+            console.error(err);
+            showToast(isBn ? 'ইমেজ তৈরি ব্যর্থ — আবার চেষ্টা করুন' : 'Image failed — try again', 'error');
+        } finally {
+            resetBtn();
         }
     },
 
