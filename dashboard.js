@@ -12,7 +12,7 @@ function updateDashboard() {
     const purchases = Storage.getArray(Storage.KEYS.PURCHASES);
     const expenses = Storage.getArray(Storage.KEYS.EXPENSES);
     const products = Storage.getArray(Storage.KEYS.PRODUCTS);
-    const customers = Storage.getArray(Storage.KEYS.CUSTOMERS);
+    let customers = Storage.getArray(Storage.KEYS.CUSTOMERS);
     const suppliers = Storage.getArray(Storage.KEYS.SUPPLIERS);
     const orders = Storage.getArray(Storage.KEYS.ORDERS);
     const today = Storage.getToday();
@@ -68,25 +68,37 @@ function updateDashboard() {
     const pendingOrders = orders.filter(o => o.status === 'pending' || o.status === 'Pending');
     document.getElementById('pendingOrders').textContent = pendingOrders.length;
 
+    // Sync customer.due from open sale dues (fixes missing Total Customer Due)
+    if (window.Customers && typeof Customers.syncDuesFromSales === 'function') {
+        customers = Customers.syncDuesFromSales();
+    }
+
     // Payment Summary
     const allPaid = sales.reduce((sum, s) => sum + (Number(s.paidAmount) || 0), 0);
-    // Total Customer Due = sum of each customer's due balance
     const dueCustomers = customers.filter(c => (Number(c.due) || 0) > 0);
-    const allCustomerDue = dueCustomers.reduce((sum, c) => sum + (Number(c.due) || 0), 0);
+    const customerDueTotal = dueCustomers.reduce((sum, c) => sum + (Number(c.due) || 0), 0);
+    const walkInDue = sales
+        .filter(s => !s.customerId && (Number(s.dueAmount) || 0) > 0)
+        .reduce((sum, s) => sum + (Number(s.dueAmount) || 0), 0);
+    const allCustomerDue = customerDueTotal + walkInDue;
+
     document.getElementById('paidAmount').textContent = Storage.formatCurrency(allPaid);
-    document.getElementById('dueAmount').textContent = Storage.formatCurrency(allCustomerDue);
+    const dueAmountEl = document.getElementById('dueAmount');
+    if (dueAmountEl) dueAmountEl.textContent = Storage.formatCurrency(allCustomerDue);
     const dueCountEl = document.getElementById('dueCustomerCount');
     if (dueCountEl) {
         const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
         dueCountEl.textContent = lang === 'bn'
-            ? `${dueCustomers.length} জন কাস্টমার`
-            : `${dueCustomers.length} customers`;
+            ? `${dueCustomers.length} জন কাস্টমার${walkInDue > 0 ? ' + Walk-in' : ''}`
+            : `${dueCustomers.length} customers${walkInDue > 0 ? ' + Walk-in' : ''}`;
     }
 
     const totalPayment = allPaid + allCustomerDue;
     const paidPercent = totalPayment > 0 ? Math.round((allPaid / totalPayment) * 100) : 0;
-    document.getElementById('paymentProgress').style.width = paidPercent + '%';
-    document.getElementById('paymentProgressText').textContent = paidPercent + '% Paid';
+    const progressEl = document.getElementById('paymentProgress');
+    if (progressEl) progressEl.style.width = paidPercent + '%';
+    const progressText = document.getElementById('paymentProgressText');
+    if (progressText) progressText.textContent = paidPercent + '% Paid';
 
     // Recent Sales
     renderRecentSales(sales);
@@ -316,6 +328,9 @@ function setupDueClick() {
 function showDueList() {
     const lang = window.i18n ? i18n.getCurrentLang() : 'bn';
     const isBn = lang === 'bn';
+    if (window.Customers && typeof Customers.syncDuesFromSales === 'function') {
+        Customers.syncDuesFromSales();
+    }
     const sales = Storage.getArray(Storage.KEYS.SALES)
         .filter(s => (Number(s.dueAmount) || 0) > 0)
         .sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -409,7 +424,12 @@ function showDueList() {
                     <td>${escapeHtml(c.mobile || '—')}</td>
                     <td style="text-align:center">${memoCountByCust[c.id] || 0}</td>
                     <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(c.due)}</td>
-                    <td><i class="fas fa-chevron-down due-chevron" style="color:var(--text-muted);font-size:0.75rem"></i></td>
+                    <td style="white-space:nowrap">
+                        <button type="button" class="btn btn-sm btn-primary due-receive-pay" data-cust-id="${c.id}">
+                            <i class="fas fa-hand-holding-usd"></i> ${isBn ? 'ডিউ আদায়' : 'Collect Due'}
+                        </button>
+                        <i class="fas fa-chevron-down due-chevron" style="color:var(--text-muted);font-size:0.75rem;margin-left:6px"></i>
+                    </td>
                 </tr>
                 <tr class="due-cust-detail" data-cust-id="${c.id}" style="display:none">
                     <td colspan="6" style="background:var(--bg-body);padding:12px 16px" id="due-detail-${c.id}"></td>
@@ -479,9 +499,23 @@ function showDueList() {
             </tbody></table>`;
     };
 
+    // Receive payment from due list
+    body.querySelectorAll('.due-receive-pay').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.getAttribute('data-cust-id');
+            if (window.Customers && Customers.openReceivePayment) {
+                Customers.openReceivePayment(id);
+            } else {
+                showToast(isBn ? 'কাস্টমার মডিউল প্রস্তুত নয়' : 'Customers module not ready', 'error');
+            }
+        });
+    });
+
     // Customer row → expand all their due memos + products
     body.querySelectorAll('.due-cust-row').forEach(row => {
-        row.addEventListener('click', () => {
+        row.addEventListener('click', (e) => {
+            if (e.target.closest('.due-receive-pay')) return;
             const custId = row.getAttribute('data-cust-id');
             const detailRow = body.querySelector(`.due-cust-detail[data-cust-id="${custId}"]`);
             const cell = document.getElementById('due-detail-' + custId);
@@ -495,7 +529,7 @@ function showDueList() {
 
             if (isOpen) return;
 
-            const custSales = sales.filter(s => s.customerId === custId);
+            const custSales = sales.filter(s => String(s.customerId) === String(custId));
             if (!custSales.length) {
                 cell.innerHTML = `<span style="color:var(--text-muted)">${isBn ? 'এই কাস্টমারের বাকি মেমো পাওয়া যায়নি' : 'No due memos for this customer'}</span>`;
             } else {

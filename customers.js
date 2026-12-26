@@ -35,6 +35,43 @@ const Customers = {
         return this.getAll().find(c => c.id === id);
     },
 
+    /**
+     * Rebuild each customer's due from sales (fixes missing due display)
+     * due = sum of open sale.dueAmount for that customer
+     * (keeps advance as stored)
+     */
+    syncDuesFromSales() {
+        const sales = Storage.getArray(Storage.KEYS.SALES);
+        let customers = this.getAll();
+        let changed = false;
+
+        // Sum due by customerId from sales (string keys avoid id type mismatch)
+        const dueByCust = {};
+        sales.forEach(s => {
+            if (!s.customerId) return;
+            const d = Number(s.dueAmount) || 0;
+            if (d <= 0) return;
+            const key = String(s.customerId);
+            dueByCust[key] = (dueByCust[key] || 0) + d;
+        });
+
+        customers = customers.map(c => {
+            const calcDue = dueByCust[String(c.id)] || 0;
+            const prev = Number(c.due) || 0;
+            // Prefer sales-based due when sales say there is due, or when stored due is 0 but sales have due
+            if (Math.abs(prev - calcDue) > 0.001) {
+                changed = true;
+                return { ...c, due: calcDue };
+            }
+            return c;
+        });
+
+        if (changed) {
+            Storage.saveData(Storage.KEYS.CUSTOMERS, customers);
+        }
+        return customers;
+    },
+
     openModal(customer = null) {
         this.editingId = customer ? customer.id : null;
         const title = document.getElementById('customerModalTitle');
@@ -352,18 +389,39 @@ const Customers = {
     },
 
     openReceivePayment(id) {
+        // Sync due from open memos first
+        this.syncDuesFromSales();
         const cust = this.getById(id);
-        if (!cust) return;
+        if (!cust) {
+            showToast('Customer not found', 'error');
+            return;
+        }
+
+        const due = Number(cust.due) || 0;
+        const isBn = (window.i18n ? i18n.getCurrentLang() : 'bn') === 'bn';
 
         document.getElementById('receiveCustomerId').value = id;
-        document.getElementById('receiveCustomerInfo').textContent = `${cust.name}${cust.mobile ? ' · ' + cust.mobile : ''} | Advance: ${Storage.formatCurrency(cust.advance || 0)}`;
-        document.getElementById('receiveCurrentDue').value = Storage.formatCurrency(cust.due || 0);
-        document.getElementById('receiveAmount').value = '';
-        document.getElementById('receiveAmount').removeAttribute('max');
+        document.getElementById('receiveCustomerInfo').textContent =
+            `${cust.name || ''}${cust.mobile ? ' · ' + cust.mobile : ''} | ${isBn ? 'বাকি' : 'Due'}: ${Storage.formatCurrency(due)}`;
+        document.getElementById('receiveCurrentDue').value = Storage.formatCurrency(due);
+        // Prefill full due so one click can clear balance
+        const amtInput = document.getElementById('receiveAmount');
+        if (amtInput) {
+            amtInput.value = due > 0 ? due : '';
+            amtInput.min = '0.01';
+        }
         document.getElementById('receiveNote').value = '';
         document.getElementById('receivePaymentError').classList.remove('show');
+
+        // Modal title
+        const title = document.querySelector('#receivePaymentModal .modal-header h2');
+        if (title) title.textContent = isBn ? 'ডিউ আদায়' : 'Collect Due';
+
         document.getElementById('receivePaymentModal').classList.add('active');
-        document.getElementById('receiveAmount').focus();
+        if (amtInput) {
+            amtInput.focus();
+            amtInput.select();
+        }
     },
 
     savePayment(e) {
@@ -371,66 +429,275 @@ const Customers = {
         const error = document.getElementById('receivePaymentError');
         const customerId = document.getElementById('receiveCustomerId').value;
         const amount = parseFloat(document.getElementById('receiveAmount').value) || 0;
-        const method = document.getElementById('receivePaymentMethod').value;
-        const note = document.getElementById('receiveNote').value.trim();
+        const method = document.getElementById('receivePaymentMethod')?.value || 'Cash';
+        const note = document.getElementById('receiveNote')?.value.trim() || '';
+        const isBn = (window.i18n ? i18n.getCurrentLang() : 'bn') === 'bn';
 
-        const cust = this.getById(customerId);
-        if (!cust) return;
-
-        if (amount <= 0) {
-            error.textContent = 'Enter a valid amount';
+        if (!customerId) {
+            error.textContent = isBn ? 'কাস্টমার সিলেক্ট করুন' : 'Select a customer';
             error.classList.add('show');
             return;
         }
 
+        // Sync before applying payment
+        this.syncDuesFromSales();
+
         let customers = this.getAll();
-        const idx = customers.findIndex(c => c.id === customerId);
-        if (idx === -1) return;
+        const idx = customers.findIndex(c => String(c.id) === String(customerId));
+        if (idx === -1) {
+            error.textContent = isBn ? 'কাস্টমার পাওয়া যায়নি' : 'Customer not found';
+            error.classList.add('show');
+            return;
+        }
 
-        let due = Number(customers[idx].due) || 0;
+        if (amount <= 0) {
+            error.textContent = isBn ? 'সঠিক পরিমাণ লিখুন' : 'Enter a valid amount';
+            error.classList.add('show');
+            return;
+        }
+
+        const previousDue = Number(customers[idx].due) || 0;
+        let due = previousDue;
         let advance = Number(customers[idx].advance) || 0;
-        const toDue = Math.min(amount, due);
-        due -= toDue;
-        advance += (amount - toDue);
+        const appliedToDue = Math.min(amount, due);
+        due = Math.max(0, due - appliedToDue);
+        advance = Math.max(0, advance + (amount - appliedToDue));
         customers[idx].paid = (Number(customers[idx].paid) || 0) + amount;
-        customers[idx].due = Math.max(0, due);
-        customers[idx].advance = Math.max(0, advance);
+        customers[idx].due = due;
+        customers[idx].advance = advance;
 
-        if (!customers[idx].payments) customers[idx].payments = [];
-        customers[idx].payments.push({
+        const payment = {
             id: Storage.generateId('pay'),
-            amount: amount,
+            amount,
             method,
             note,
+            previousDue,
+            appliedToDue,
+            remainingDue: due,
+            advanceAfter: advance,
             date: new Date().toISOString()
+        };
+
+        if (!customers[idx].payments) customers[idx].payments = [];
+        customers[idx].payments.push(payment);
+
+        // Reduce due on oldest due sales (FIFO) — must match customerId loosely
+        let sales = Storage.getArray(Storage.KEYS.SALES);
+        let remaining = appliedToDue;
+        const dueSales = sales
+            .filter(s => String(s.customerId) === String(customerId) && (Number(s.dueAmount) || 0) > 0)
+            .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+        dueSales.forEach(s => {
+            if (remaining <= 0) return;
+            const openDue = Number(s.dueAmount) || 0;
+            const pay = Math.min(remaining, openDue);
+            s.paidAmount = (Number(s.paidAmount) || 0) + pay;
+            s.dueAmount = Math.max(0, openDue - pay);
+            s.status = s.dueAmount > 0 ? 'due' : 'paid';
+            remaining -= pay;
         });
 
-        // Also reduce due on oldest due sales (simple FIFO)
-        let sales = Storage.getArray(Storage.KEYS.SALES);
-        let remaining = Math.min(amount, toDue);
-        sales
-            .filter(s => s.customerId === customerId && (s.dueAmount || 0) > 0)
-            .sort((a, b) => new Date(a.date) - new Date(b.date))
-            .forEach(s => {
-                if (remaining <= 0) return;
-                const pay = Math.min(remaining, s.dueAmount);
-                s.paidAmount = (Number(s.paidAmount) || 0) + pay;
-                s.dueAmount = Math.max(0, (Number(s.dueAmount) || 0) - pay);
-                s.status = s.dueAmount > 0 ? 'due' : 'paid';
-                remaining -= pay;
-            });
+        // Write back by id so array mutations stick
+        dueSales.forEach(updated => {
+            const si = sales.findIndex(s => s.id === updated.id);
+            if (si !== -1) sales[si] = updated;
+        });
+
         Storage.saveData(Storage.KEYS.SALES, sales);
         Storage.saveData(Storage.KEYS.CUSTOMERS, customers);
 
+        // Final sync: customer.due = sum of remaining sale dues
+        this.syncDuesFromSales();
+        const refreshed = this.getById(customerId) || customers[idx];
+
         document.getElementById('receivePaymentModal').classList.remove('active');
-        showToast('Payment received', 'success');
+        showToast(
+            isBn
+                ? `ডিউ আদায় হয়েছে · বাকি ${Storage.formatCurrency(refreshed.due || 0)}`
+                : `Due collected · remaining ${Storage.formatCurrency(refreshed.due || 0)}`,
+            'success'
+        );
         this.render();
         if (window.Dashboard) Dashboard.update();
+        if (document.getElementById('dueListModal')?.classList.contains('active') && window.Dashboard?.showDueList) {
+            Dashboard.showDueList();
+        }
+        this.showPaymentReceipt(refreshed, {
+            ...payment,
+            remainingDue: Number(refreshed.due) || 0
+        });
+    },
+
+    showPaymentReceipt(cust, payment) {
+        const settings = Storage.initSettings();
+        const isBn = (window.i18n ? i18n.getCurrentLang() : 'bn') === 'bn';
+        const dateStr = new Date(payment.date).toLocaleString(isBn ? 'bn-BD' : 'en-GB', {
+            day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+
+        let modal = document.getElementById('paymentReceiptModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'paymentReceiptModal';
+            modal.className = 'modal-overlay';
+            modal.innerHTML = `
+                <div class="modal modal-lg">
+                    <div class="modal-header">
+                        <h2 id="payReceiptTitle">Payment Receipt</h2>
+                        <div class="invoice-actions">
+                            <button type="button" class="btn btn-primary btn-sm" id="btnPayReceiptPrint"><i class="fas fa-print"></i> Print</button>
+                            <button type="button" class="btn btn-sm" id="btnPayReceiptWhatsApp" style="background:#25D366;color:#fff;border:none"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+                            <button class="modal-close" type="button" id="payReceiptClose"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                    <div class="modal-body" id="payReceiptBody"></div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" id="payReceiptCloseBtn">Close</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+            const close = () => modal.classList.remove('active');
+            modal.querySelector('#payReceiptClose')?.addEventListener('click', close);
+            modal.querySelector('#payReceiptCloseBtn')?.addEventListener('click', close);
+            modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+        }
+
+        modal.querySelector('#payReceiptTitle').textContent = isBn ? 'পরিশোধ রসিদ' : 'Payment Receipt';
+        modal.querySelector('#btnPayReceiptPrint').innerHTML = `<i class="fas fa-print"></i> ${isBn ? 'প্রিন্ট' : 'Print'}`;
+        modal.querySelector('#payReceiptCloseBtn').textContent = isBn ? 'বন্ধ' : 'Close';
+
+        modal.querySelector('#payReceiptBody').innerHTML = `
+            <div class="invoice-paper memo-paper" id="paymentReceiptPrintArea">
+                <div class="memo-top-bar"></div>
+                <div class="invoice-header memo-header">
+                    ${settings.logo ? `<img src="${settings.logo}" alt="Logo" class="memo-logo">` : `<div class="memo-logo-icon"><i class="fas fa-bread-slice"></i></div>`}
+                    <h1>${escapeHtml(settings.bakeryName || 'Mahin Foods')}</h1>
+                    <p class="memo-tagline">${escapeHtml(settings.address || '')}</p>
+                    <p class="memo-contact">${settings.phone ? `<span><i class="fas fa-phone"></i> ${escapeHtml(settings.phone)}</span>` : ''}</p>
+                    <div class="memo-title-badge">${isBn ? 'পরিশোধ রসিদ' : 'PAYMENT RECEIPT'}</div>
+                </div>
+                <div class="memo-info-grid">
+                    <div class="memo-info-box">
+                        <div><span class="lbl">${isBn ? 'রসিদ নং' : 'Receipt No'}</span> <strong>${escapeHtml(payment.id)}</strong></div>
+                        <div><span class="lbl">${isBn ? 'তারিখ' : 'Date'}</span> ${dateStr}</div>
+                    </div>
+                    <div class="memo-info-box right">
+                        <div><span class="lbl">${isBn ? 'গ্রাহক' : 'Customer'}</span> <strong>${escapeHtml(cust.name || '')}</strong></div>
+                        <div><span class="lbl">${isBn ? 'মোবাইল' : 'Mobile'}</span> ${escapeHtml(cust.mobile || '—')}</div>
+                        <div><span class="memo-status memo-status-paid">${isBn ? 'পরিশোধিত' : 'RECEIVED'}</span></div>
+                    </div>
+                </div>
+                <table class="invoice-table memo-table">
+                    <thead><tr><th>${isBn ? 'বিবরণ' : 'Description'}</th><th class="r">${isBn ? 'পরিমাণ' : 'Amount'}</th></tr></thead>
+                    <tbody>
+                        <tr><td>${isBn ? 'আগের বাকি' : 'Previous Due'}</td><td class="r">${Storage.formatCurrency(payment.previousDue)}</td></tr>
+                        <tr><td><strong>${isBn ? 'এবার পরিশোধ' : 'Payment Received'}</strong> (${escapeHtml(payment.method || 'Cash')})</td>
+                            <td class="r" style="color:var(--success);font-weight:700">${Storage.formatCurrency(payment.amount)}</td></tr>
+                        <tr><td>${isBn ? 'বাকি সমন্বয়' : 'Applied to Due'}</td><td class="r">${Storage.formatCurrency(payment.appliedToDue)}</td></tr>
+                        ${(payment.amount - payment.appliedToDue) > 0 ? `<tr><td>${isBn ? 'অগ্রিম জমা' : 'Added to Advance'}</td><td class="r">${Storage.formatCurrency(payment.amount - payment.appliedToDue)}</td></tr>` : ''}
+                        <tr><td><strong>${isBn ? 'বর্তমান বাকি' : 'Remaining Due'}</strong></td>
+                            <td class="r" style="color:${payment.remainingDue > 0 ? 'var(--danger)' : 'var(--success)'};font-weight:700">${Storage.formatCurrency(payment.remainingDue)}</td></tr>
+                        ${(payment.advanceAfter || 0) > 0 ? `<tr><td>${isBn ? 'বর্তমান অগ্রিম' : 'Current Advance'}</td><td class="r">${Storage.formatCurrency(payment.advanceAfter)}</td></tr>` : ''}
+                    </tbody>
+                </table>
+                ${payment.note ? `<p style="font-size:0.85rem;color:#666;margin-top:8px"><strong>${isBn ? 'নোট' : 'Note'}:</strong> ${escapeHtml(payment.note)}</p>` : ''}
+                <div class="memo-signatures">
+                    <div class="sig-box"><div class="sig-line"></div><span>${isBn ? 'গ্রাহকের স্বাক্ষর' : 'Customer Signature'}</span></div>
+                    <div class="sig-box"><div class="sig-line"></div><span>${isBn ? 'গ্রহণকারীর স্বাক্ষর' : 'Received By'}</span></div>
+                </div>
+                <div class="invoice-footer memo-footer">
+                    <p>${escapeHtml(settings.invoiceFooter || (isBn ? 'ধন্যবাদ!' : 'Thank you!'))}</p>
+                    <p class="memo-soft">${escapeHtml(payment.id)} · ${dateStr}</p>
+                </div>
+            </div>`;
+
+        modal.querySelector('#btnPayReceiptPrint').onclick = () => this.printPaymentReceipt(payment);
+        modal.querySelector('#btnPayReceiptWhatsApp').onclick = () => this.sharePaymentReceiptWhatsApp(cust, payment, settings, isBn);
+        modal.classList.add('active');
+    },
+
+    printPaymentReceipt(payment) {
+        const area = document.getElementById('paymentReceiptPrintArea');
+        if (!area) return;
+        const old = document.getElementById('payReceiptPrintFrame');
+        if (old) old.remove();
+        const iframe = document.createElement('iframe');
+        iframe.id = 'payReceiptPrintFrame';
+        iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0';
+        document.body.appendChild(iframe);
+        const doc = iframe.contentDocument || iframe.contentWindow.document;
+        doc.open();
+        doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${payment.id}</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Hind Siliguri',sans-serif;padding:10mm 12mm}
+.memo-top-bar{height:3px;background:linear-gradient(90deg,#d4a373,#e9c46a);margin-bottom:10px}
+.memo-header{text-align:center;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #d4a373}
+.memo-header h1{font-size:1.35rem}.memo-title-badge{display:inline-block;margin-top:6px;padding:2px 12px;background:#2c1810;color:#fff;font-size:0.72rem;border-radius:14px}
+.memo-info-grid{display:flex;justify-content:space-between;margin-bottom:12px;font-size:0.88rem}
+.memo-info-box.right{text-align:right}.lbl{color:#888;margin-right:4px}
+.memo-status{display:inline-block;padding:2px 8px;border-radius:10px;font-size:0.7rem;font-weight:700;background:#e6f6ec;color:#1b7a3d}
+table{width:100%;border-collapse:collapse;margin:10px 0}th{background:#f8f5f0;padding:8px;text-align:left;border-bottom:2px solid #e8dfd3}
+td{padding:8px;border-bottom:1px solid #f0e9df}.r{text-align:right}
+.memo-signatures{display:flex;justify-content:space-between;gap:24px;margin-top:28px}
+.sig-box{flex:1;text-align:center;font-size:0.78rem;color:#888}.sig-line{border-top:1px solid #ccc;margin:0 auto 6px;width:80%;padding-top:24px}
+.memo-footer{text-align:center;margin-top:16px;padding-top:12px;border-top:1px dashed #e8dfd3;font-size:0.85rem;color:#666}
+@page{margin:8mm}
+</style></head><body>${area.outerHTML}</body></html>`);
+        doc.close();
+        setTimeout(() => {
+            try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } catch (e) {}
+            setTimeout(() => iframe.remove(), 60000);
+        }, 200);
+    },
+
+    async sharePaymentReceiptWhatsApp(cust, payment, settings, isBn) {
+        const btn = document.getElementById('btnPayReceiptWhatsApp');
+        if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fab fa-whatsapp"></i> ${isBn ? 'ইমেজ...' : 'Image...'}`; }
+        try {
+            const area = document.getElementById('paymentReceiptPrintArea');
+            if (!area) throw new Error('no area');
+            let html2canvas = window.html2canvas;
+            if (!html2canvas) {
+                if (window.POS?.loadHtml2Canvas) html2canvas = await POS.loadHtml2Canvas();
+                else {
+                    await new Promise((res, rej) => {
+                        const s = document.createElement('script');
+                        s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+                        s.onload = res; s.onerror = rej; document.head.appendChild(s);
+                    });
+                    html2canvas = window.html2canvas;
+                }
+            }
+            const canvas = await html2canvas(area, { backgroundColor: '#fff', scale: 2, useCORS: true, allowTaint: true, logging: false });
+            const blob = await new Promise(r => canvas.toBlob(r, 'image/png', 1));
+            const file = new File([blob], `Payment-${payment.id}.png`, { type: 'image/png' });
+            const caption = `*${settings.bakeryName || 'Bakery'}*\n${isBn ? 'পরিশোধ রসিদ' : 'Payment'}\n${cust.name || ''}\n${Storage.formatCurrency(payment.amount)}`;
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], text: caption });
+                showToast(isBn ? 'রসিদ শেয়ার হয়েছে' : 'Receipt shared', 'success');
+            } else {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a'); a.href = url; a.download = file.name;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 3000);
+                window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(caption + (isBn ? '\n\n(ছবি ডাউনলোড — অ্যাটাচ করুন)' : '\n\n(Image downloaded — attach)')), '_blank');
+                showToast(isBn ? 'ছবি ডাউনলোড — WhatsApp-এ অ্যাটাচ করুন' : 'Image downloaded — attach in WhatsApp', 'success');
+            }
+        } catch (e) {
+            console.error(e);
+            showToast(isBn ? 'ইমেজ ব্যর্থ' : 'Image failed', 'error');
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = `<i class="fab fa-whatsapp"></i> WhatsApp`; btn.style.background = '#25D366'; btn.style.color = '#fff'; }
+        }
     },
 
     render() {
         const tbody = document.getElementById('customersTableBody');
         if (!tbody) return;
+
+        // Keep due balances in sync with open memos
+        this.syncDuesFromSales();
 
         const search = (document.getElementById('customerSearch')?.value || '').toLowerCase();
         const dueFilter = document.getElementById('customerDueFilter')?.value || '';
@@ -490,7 +757,7 @@ const Customers = {
                             <button class="btn btn-icon edit" title="Ledger" onclick="Customers.openLedger('${c.id}')" style="background:var(--success-bg);color:var(--success)">
                                 <i class="fas fa-book"></i>
                             </button>
-                            <button class="btn btn-icon edit" title="Receive Payment / Advance" onclick="Customers.openReceivePayment('${c.id}')" style="background:var(--warning-bg);color:#B8860B">
+                            <button class="btn btn-icon edit" title="ডিউ আদায় / Collect Due" onclick="Customers.openReceivePayment('${c.id}')" style="background:var(--warning-bg);color:#B8860B">
                                 <i class="fas fa-hand-holding-usd"></i>
                             </button>
                             <button class="btn btn-icon edit" title="Edit" onclick="Customers.openModal(Customers.getById('${c.id}'))">
