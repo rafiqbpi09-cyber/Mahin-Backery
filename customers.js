@@ -25,6 +25,9 @@ const Customers = {
 
         const payForm = document.getElementById('receivePaymentForm');
         if (payForm) payForm.addEventListener('submit', (e) => this.savePayment(e));
+
+        document.getElementById('btnAdvanceList')?.addEventListener('click', () => this.showAdvanceList());
+        document.getElementById('custAdvanceStatCard')?.addEventListener('click', () => this.showAdvanceList());
     },
 
     getAll() {
@@ -197,12 +200,19 @@ const Customers = {
             }).join('');
 
         let payRows = payments.length === 0
-            ? '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">No extra payments</td></tr>'
+            ? '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">No payments yet</td></tr>'
             : payments.map(p => {
                 const d = new Date(p.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                const adv = Number(p.appliedToAdvance) || 0;
+                const duePart = Number(p.appliedToDue) || 0;
+                let typeLabel = 'Payment';
+                if (p.type === 'advance' || (adv > 0 && duePart <= 0)) typeLabel = 'অগ্রিম / Advance';
+                else if (p.type === 'due' || (duePart > 0 && adv <= 0)) typeLabel = 'ডিউ আদায় / Due';
+                else if (p.type === 'due+advance' || (duePart > 0 && adv > 0)) typeLabel = 'ডিউ+অগ্রিম';
                 return `<tr>
                     <td>${d}</td>
                     <td>${Storage.formatCurrency(p.amount)}</td>
+                    <td>${typeLabel}</td>
                     <td>${escapeHtml(p.method || '—')}</td>
                     <td>${escapeHtml(p.note || '—')}</td>
                 </tr>`;
@@ -268,7 +278,7 @@ const Customers = {
                 <h3 style="font-size:1rem;margin-bottom:10px">Payments / পেমেন্ট (${payments.length})</h3>
                 <div class="table-responsive">
                     <table class="data-table">
-                        <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Note</th></tr></thead>
+                        <thead><tr><th>Date</th><th>Amount</th><th>Type</th><th>Method</th><th>Note</th></tr></thead>
                         <tbody>${payRows}</tbody>
                     </table>
                 </div>
@@ -413,15 +423,172 @@ const Customers = {
         document.getElementById('receiveNote').value = '';
         document.getElementById('receivePaymentError').classList.remove('show');
 
-        // Modal title
+        // Modal title — due collect vs pure advance
         const title = document.querySelector('#receivePaymentModal .modal-header h2');
-        if (title) title.textContent = isBn ? 'ডিউ আদায়' : 'Collect Due';
+        if (title) {
+            title.textContent = due > 0
+                ? (isBn ? 'ডিউ আদায়' : 'Collect Due')
+                : (isBn ? 'অগ্রিম সংগ্রহ' : 'Collect Advance');
+        }
 
         document.getElementById('receivePaymentModal').classList.add('active');
         if (amtInput) {
             amtInput.focus();
-            amtInput.select();
+            if (due > 0) amtInput.select();
         }
+    },
+
+    /**
+     * Full advance list + payment history
+     */
+    showAdvanceList() {
+        const isBn = (window.i18n ? i18n.getCurrentLang() : 'bn') === 'bn';
+        const fmt = (n) => Storage.formatCurrency(n);
+        const customers = this.getAll()
+            .filter(c => (Number(c.advance) || 0) > 0)
+            .sort((a, b) => (Number(b.advance) || 0) - (Number(a.advance) || 0));
+
+        // All advance-related payments across customers
+        const advPayments = [];
+        this.getAll().forEach(c => {
+            (c.payments || []).forEach(p => {
+                const advAmt = Number(p.appliedToAdvance != null ? p.appliedToAdvance : (
+                    (p.type === 'advance') ? p.amount :
+                    (p.type === 'due+advance') ? Math.max(0, (Number(p.amount) || 0) - (Number(p.appliedToDue) || 0)) : 0
+                ));
+                // Also treat old payments with no type but note, or when remaining due was 0 and amount stored
+                if (advAmt > 0 || p.type === 'advance' || p.type === 'due+advance') {
+                    advPayments.push({
+                        ...p,
+                        customerId: c.id,
+                        customerName: c.name,
+                        customerMobile: c.mobile,
+                        advAmount: advAmt > 0 ? advAmt : (Number(p.amount) || 0)
+                    });
+                }
+            });
+        });
+        advPayments.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        const totalAdv = customers.reduce((s, c) => s + (Number(c.advance) || 0), 0);
+
+        let modal = document.getElementById('advanceListModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'advanceListModal';
+            modal.className = 'modal-overlay';
+            modal.innerHTML = `
+                <div class="modal modal-lg">
+                    <div class="modal-header">
+                        <h2 id="advanceListTitle">${isBn ? 'অগ্রিম লিস্ট' : 'Advance List'}</h2>
+                        <button class="modal-close" type="button" id="advanceListClose"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="modal-body" id="advanceListBody"></div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" id="advanceListCloseBtn">${isBn ? 'বন্ধ' : 'Close'}</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+            const close = () => modal.classList.remove('active');
+            modal.querySelector('#advanceListClose')?.addEventListener('click', close);
+            modal.querySelector('#advanceListCloseBtn')?.addEventListener('click', close);
+            modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+        }
+
+        modal.querySelector('#advanceListTitle').textContent = isBn ? 'অগ্রিম লিস্ট' : 'Advance List';
+        const body = modal.querySelector('#advanceListBody');
+
+        let html = `
+            <div class="mini-stats" style="margin-bottom:16px">
+                <div class="mini-stat">
+                    <span class="mini-stat-label">${isBn ? 'অগ্রিম কাস্টমার' : 'Customers'}</span>
+                    <span class="mini-stat-value">${customers.length}</span>
+                </div>
+                <div class="mini-stat">
+                    <span class="mini-stat-label">${isBn ? 'মোট অগ্রিম' : 'Total Advance'}</span>
+                    <span class="mini-stat-value" style="color:var(--success)">${fmt(totalAdv)}</span>
+                </div>
+                <div class="mini-stat">
+                    <span class="mini-stat-label">${isBn ? 'অগ্রিম লেনদেন' : 'Advance Txns'}</span>
+                    <span class="mini-stat-value">${advPayments.length}</span>
+                </div>
+            </div>
+            <h4 style="margin:0 0 8px;font-size:0.95rem">${isBn ? 'কাস্টমার অনুযায়ী অগ্রিম ব্যালান্স' : 'Advance by Customer'}</h4>
+        `;
+
+        if (!customers.length) {
+            html += `<p style="color:var(--text-muted);padding:12px 0">${isBn ? 'কোনো অগ্রিম ব্যালান্স নেই' : 'No advance balances'}</p>`;
+        } else {
+            html += `<div class="table-responsive"><table class="data-table">
+                <thead><tr>
+                    <th>#</th>
+                    <th>${isBn ? 'কাস্টমার' : 'Customer'}</th>
+                    <th>${isBn ? 'মোবাইল' : 'Mobile'}</th>
+                    <th style="text-align:right">${isBn ? 'অগ্রিম' : 'Advance'}</th>
+                    <th></th>
+                </tr></thead><tbody>
+                ${customers.map((c, i) => `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td><strong>${escapeHtml(c.name || '')}</strong></td>
+                        <td>${escapeHtml(c.mobile || '—')}</td>
+                        <td style="text-align:right;color:var(--success);font-weight:700">${fmt(c.advance)}</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-primary adv-collect-btn" data-id="${c.id}">
+                                <i class="fas fa-plus"></i> ${isBn ? 'আরও অগ্রিম' : 'Add Advance'}
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary adv-ledger-btn" data-id="${c.id}">
+                                <i class="fas fa-book"></i>
+                            </button>
+                        </td>
+                    </tr>`).join('')}
+                <tr style="background:var(--bg-body)">
+                    <td colspan="3" style="text-align:right;font-weight:700">${isBn ? 'মোট' : 'Total'}</td>
+                    <td style="text-align:right;color:var(--success);font-weight:700">${fmt(totalAdv)}</td>
+                    <td></td>
+                </tr>
+                </tbody></table></div>`;
+        }
+
+        html += `<h4 style="margin:20px 0 8px;font-size:0.95rem">${isBn ? 'অগ্রিম সংগ্রহের হিস্ট্রি' : 'Advance Collection History'}</h4>`;
+        if (!advPayments.length) {
+            html += `<p style="color:var(--text-muted);padding:12px 0">${isBn ? 'এখনও কোনো অগ্রিম লেনদেন নেই। কাস্টমার থেকে টাকা নিলে এখানে দেখাবে।' : 'No advance transactions yet.'}</p>`;
+        } else {
+            html += `<div class="table-responsive"><table class="data-table">
+                <thead><tr>
+                    <th>${isBn ? 'তারিখ' : 'Date'}</th>
+                    <th>${isBn ? 'কাস্টমার' : 'Customer'}</th>
+                    <th style="text-align:right">${isBn ? 'অগ্রিম' : 'Advance'}</th>
+                    <th>${isBn ? 'মেথড' : 'Method'}</th>
+                    <th>${isBn ? 'নোট' : 'Note'}</th>
+                </tr></thead><tbody>
+                ${advPayments.map(p => {
+                    const d = p.date ? new Date(p.date).toLocaleString(isBn ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+                    return `<tr>
+                        <td>${d}</td>
+                        <td>${escapeHtml(p.customerName || '')}${p.customerMobile ? ' · ' + escapeHtml(p.customerMobile) : ''}</td>
+                        <td style="text-align:right;color:var(--success);font-weight:600">${fmt(p.advAmount)}</td>
+                        <td>${escapeHtml(p.method || '—')}</td>
+                        <td>${escapeHtml(p.note || '—')}</td>
+                    </tr>`;
+                }).join('')}
+                </tbody></table></div>`;
+        }
+
+        body.innerHTML = html;
+        body.querySelectorAll('.adv-collect-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                modal.classList.remove('active');
+                this.openReceivePayment(btn.getAttribute('data-id'));
+            });
+        });
+        body.querySelectorAll('.adv-ledger-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                modal.classList.remove('active');
+                this.openLedger(btn.getAttribute('data-id'));
+            });
+        });
+        modal.classList.add('active');
     },
 
     savePayment(e) {
@@ -457,22 +624,32 @@ const Customers = {
         }
 
         const previousDue = Number(customers[idx].due) || 0;
+        const previousAdvance = Number(customers[idx].advance) || 0;
         let due = previousDue;
-        let advance = Number(customers[idx].advance) || 0;
+        let advance = previousAdvance;
         const appliedToDue = Math.min(amount, due);
+        const appliedToAdvance = Math.max(0, amount - appliedToDue);
         due = Math.max(0, due - appliedToDue);
-        advance = Math.max(0, advance + (amount - appliedToDue));
+        advance = Math.max(0, advance + appliedToAdvance);
         customers[idx].paid = (Number(customers[idx].paid) || 0) + amount;
         customers[idx].due = due;
         customers[idx].advance = advance;
+
+        let payType = 'payment';
+        if (appliedToDue > 0 && appliedToAdvance > 0) payType = 'due+advance';
+        else if (appliedToAdvance > 0) payType = 'advance';
+        else if (appliedToDue > 0) payType = 'due';
 
         const payment = {
             id: Storage.generateId('pay'),
             amount,
             method,
             note,
+            type: payType,
             previousDue,
+            previousAdvance,
             appliedToDue,
+            appliedToAdvance,
             remainingDue: due,
             advanceAfter: advance,
             date: new Date().toISOString()
@@ -713,7 +890,9 @@ td{padding:8px;border-bottom:1px solid #f0e9df}.r{text-align:right}
             );
         }
         if (dueFilter === 'due') {
-            customers = customers.filter(c => (c.due || 0) > 0);
+            customers = customers.filter(c => (Number(c.due) || 0) > 0);
+        } else if (dueFilter === 'advance') {
+            customers = customers.filter(c => (Number(c.advance) || 0) > 0);
         }
 
         // Stats

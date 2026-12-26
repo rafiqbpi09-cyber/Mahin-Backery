@@ -774,9 +774,14 @@
                         <select id="customerDueFilter" class="filter-select">
                             <option value="" data-i18n="allCustomers">All Customers</option>
                             <option value="due" data-i18n="withDue">With Due</option>
+                            <option value="advance" data-i18n="withAdvance">With Advance</option>
                         </select>
                     </div>
                     <div class="toolbar-right">
+                        <button type="button" class="btn btn-secondary" id="btnAdvanceList">
+                            <i class="fas fa-wallet"></i>
+                            <span data-i18n="advanceList">অগ্রিম লিস্ট</span>
+                        </button>
                         <button class="btn btn-primary" id="btnAddCustomer">
                             <i class="fas fa-plus"></i>
                             <span data-i18n="addCustomer">Add Customer</span>
@@ -797,7 +802,7 @@
                         <span class="mini-stat-label" data-i18n="dueAmount">Total Due</span>
                         <span class="mini-stat-value" id="custStatDue">৳ 0</span>
                     </div>
-                    <div class="mini-stat">
+                    <div class="mini-stat" id="custAdvanceStatCard" style="cursor:pointer" title="অগ্রিম লিস্ট">
                         <span class="mini-stat-label" data-i18n="advance">Total Advance</span>
                         <span class="mini-stat-value" id="custStatAdvance" style="color:var(--success)">৳ 0</span>
                     </div>
