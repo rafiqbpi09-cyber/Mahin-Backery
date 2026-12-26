@@ -624,7 +624,12 @@ const DueCollection = {
 
         const q = (document.getElementById('dueCollectSearch')?.value || '').toLowerCase().trim();
         const sales = Storage.getArray(Storage.KEYS.SALES)
-            .filter(s => (Number(s.dueAmount) || 0) > 0);
+            .filter(s => (Number(s.dueAmount) || 0) > 0)
+            .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        const walkInSales = sales.filter(s => !s.customerId);
+        const walkInDue = walkInSales.reduce((s, x) => s + (Number(x.dueAmount) || 0), 0);
+
         let customers = Storage.getArray(Storage.KEYS.CUSTOMERS)
             .filter(c => (Number(c.due) || 0) > 0)
             .sort((a, b) => (Number(b.due) || 0) - (Number(a.due) || 0));
@@ -636,13 +641,14 @@ const DueCollection = {
             );
         }
 
-        const totalDue = customers.reduce((s, c) => s + (Number(c.due) || 0), 0);
+        const customerDue = customers.reduce((s, c) => s + (Number(c.due) || 0), 0);
+        const totalDue = customerDue + walkInDue;
         const el = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
         el('duePageTotal', fmt(totalDue));
-        el('duePageCount', customers.length);
+        el('duePageCount', customers.length + (walkInDue > 0 ? 1 : 0));
         el('duePageMemos', sales.length);
 
-        if (!customers.length) {
+        if (!customers.length && !walkInSales.length) {
             body.innerHTML = `<div class="empty-state" style="padding:40px;text-align:center;color:var(--text-muted)">
                 <i class="fas fa-check-circle" style="font-size:2.5rem;opacity:0.35;display:block;margin-bottom:12px"></i>
                 <p>${isBn ? 'কোনো ডিউ নেই' : 'No outstanding dues'}</p>
@@ -657,48 +663,117 @@ const DueCollection = {
             memoCount[k] = (memoCount[k] || 0) + 1;
         });
 
-        body.innerHTML = `
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>${isBn ? 'কাস্টমার' : 'Customer'}</th>
-                            <th>${isBn ? 'মোবাইল' : 'Mobile'}</th>
-                            <th style="text-align:center">${isBn ? 'মেমো' : 'Memos'}</th>
-                            <th style="text-align:right">${isBn ? 'ডিউ' : 'Due'}</th>
-                            <th style="text-align:center">${isBn ? 'অ্যাকশন' : 'Action'}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${customers.map((c, i) => `
+        let html = '';
+
+        // —— Walk-in due section (this was the missing part) ——
+        if (walkInSales.length) {
+            html += `
+                <div style="margin-bottom:20px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--warning-bg,#FDF6E3)">
+                    <h4 style="margin:0 0 8px;font-size:1rem">
+                        <i class="fas fa-user"></i>
+                        ${isBn ? 'Walk-in / নগদ গ্রাহক ডিউ' : 'Walk-in Customer Due'}
+                        <span style="color:var(--danger);font-weight:700;margin-left:8px">${fmt(walkInDue)}</span>
+                    </h4>
+                    <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 12px">
+                        ${isBn
+                            ? 'এই ডিউগুলোতে কাস্টমার সিলেক্ট ছিল না — নিচে প্রতিটি মেমো থেকে আদায় করুন। পরের বার POS-এ গ্রাহক সিলেক্ট করুন।'
+                            : 'These dues have no linked customer. Collect per memo below. Next time select a customer on POS.'}
+                    </p>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>${isBn ? 'মেমো' : 'Memo'}</th>
+                                    <th>${isBn ? 'তারিখ' : 'Date'}</th>
+                                    <th>${isBn ? 'পণ্য' : 'Items'}</th>
+                                    <th style="text-align:right">${isBn ? 'মোট' : 'Total'}</th>
+                                    <th style="text-align:right">${isBn ? 'বাকি' : 'Due'}</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${walkInSales.map(s => {
+                                    const items = (s.items || []).map(it => `${it.name}×${it.qty}`).join(', ');
+                                    const d = s.date ? new Date(s.date).toLocaleDateString(isBn ? 'bn-BD' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+                                    return `<tr>
+                                        <td><strong>${escapeHtml(s.invoiceNo || '')}</strong></td>
+                                        <td>${d}</td>
+                                        <td style="font-size:0.85rem;max-width:220px">${escapeHtml(items || '—')}</td>
+                                        <td style="text-align:right">${fmt(s.grandTotal)}</td>
+                                        <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(s.dueAmount)}</td>
+                                        <td style="white-space:nowrap">
+                                            <button type="button" class="btn btn-sm btn-primary walkin-collect" data-sale-id="${s.id}">
+                                                <i class="fas fa-hand-holding-usd"></i> ${isBn ? 'ডিউ আদায়' : 'Collect'}
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-secondary" onclick="POS.openMemoById('${s.id}')">
+                                                <i class="fas fa-file-invoice"></i>
+                                            </button>
+                                        </td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>`;
+        }
+
+        // —— Named customers ——
+        if (customers.length) {
+            html += `
+                <h4 style="margin:8px 0 10px;font-size:0.95rem">${isBn ? 'কাস্টমার ডিউ' : 'Customer Due'}</h4>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
                             <tr>
-                                <td>${i + 1}</td>
-                                <td><strong>${escapeHtml(c.name || '')}</strong></td>
-                                <td>${escapeHtml(c.mobile || '—')}</td>
-                                <td style="text-align:center">${memoCount[String(c.id)] || 0}</td>
-                                <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(c.due)}</td>
-                                <td style="text-align:center;white-space:nowrap">
-                                    <button type="button" class="btn btn-sm btn-primary due-page-collect" data-id="${c.id}">
-                                        <i class="fas fa-hand-holding-usd"></i> ${isBn ? 'ডিউ আদায়' : 'Collect Due'}
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-secondary due-page-detail" data-id="${c.id}" title="${isBn ? 'বিস্তারিত' : 'Details'}">
-                                        <i class="fas fa-list"></i>
-                                    </button>
-                                </td>
+                                <th>#</th>
+                                <th>${isBn ? 'কাস্টমার' : 'Customer'}</th>
+                                <th>${isBn ? 'মোবাইল' : 'Mobile'}</th>
+                                <th style="text-align:center">${isBn ? 'মেমো' : 'Memos'}</th>
+                                <th style="text-align:right">${isBn ? 'ডিউ' : 'Due'}</th>
+                                <th style="text-align:center">${isBn ? 'অ্যাকশন' : 'Action'}</th>
                             </tr>
-                            <tr class="due-page-detail-row" data-id="${c.id}" style="display:none">
-                                <td colspan="6" style="background:var(--bg-body);padding:12px 16px" id="due-page-detail-${c.id}"></td>
+                        </thead>
+                        <tbody>
+                            ${customers.map((c, i) => `
+                                <tr>
+                                    <td>${i + 1}</td>
+                                    <td><strong>${escapeHtml(c.name || '')}</strong></td>
+                                    <td>${escapeHtml(c.mobile || '—')}</td>
+                                    <td style="text-align:center">${memoCount[String(c.id)] || 0}</td>
+                                    <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(c.due)}</td>
+                                    <td style="text-align:center;white-space:nowrap">
+                                        <button type="button" class="btn btn-sm btn-primary due-page-collect" data-id="${c.id}">
+                                            <i class="fas fa-hand-holding-usd"></i> ${isBn ? 'ডিউ আদায়' : 'Collect Due'}
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-secondary due-page-detail" data-id="${c.id}">
+                                            <i class="fas fa-list"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr class="due-page-detail-row" data-id="${c.id}" style="display:none">
+                                    <td colspan="6" style="background:var(--bg-body);padding:12px 16px" id="due-page-detail-${c.id}"></td>
+                                </tr>
+                            `).join('')}
+                            <tr style="background:var(--bg-body)">
+                                <td colspan="4" style="text-align:right;font-weight:700">${isBn ? 'কাস্টমার মোট' : 'Customer Total'}</td>
+                                <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(customerDue)}</td>
+                                <td></td>
                             </tr>
-                        `).join('')}
-                        <tr style="background:var(--bg-body)">
-                            <td colspan="4" style="text-align:right;font-weight:700">${isBn ? 'মোট ডিউ' : 'Total Due'}</td>
-                            <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(totalDue)}</td>
-                            <td></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>`;
+                        </tbody>
+                    </table>
+                </div>`;
+        } else if (!walkInSales.length) {
+            html += `<p style="color:var(--text-muted)">${isBn ? 'কোনো নামধারী কাস্টমার ডিউ নেই' : 'No named customer dues'}</p>`;
+        }
+
+        body.innerHTML = html;
+
+        // Walk-in collect
+        body.querySelectorAll('.walkin-collect').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.collectWalkInDue(btn.getAttribute('data-sale-id'), isBn);
+            });
+        });
 
         body.querySelectorAll('.due-page-collect').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -738,6 +813,60 @@ const DueCollection = {
                 row.style.display = '';
             });
         });
+    },
+
+    /**
+     * Collect due from a Walk-in sale (no customer linked)
+     */
+    collectWalkInDue(saleId, isBn) {
+        const sales = Storage.getArray(Storage.KEYS.SALES);
+        const idx = sales.findIndex(s => s.id === saleId);
+        if (idx === -1) {
+            showToast(isBn ? 'মেমো পাওয়া যায়নি' : 'Memo not found', 'error');
+            return;
+        }
+        const sale = sales[idx];
+        const due = Number(sale.dueAmount) || 0;
+        if (due <= 0) {
+            showToast(isBn ? 'এই মেমোতে বাকি নেই' : 'No due on this memo', 'info');
+            this.render();
+            return;
+        }
+
+        const input = prompt(
+            isBn
+                ? `মেমো ${sale.invoiceNo}\nবাকি: ${Storage.formatCurrency(due)}\n\nআদায়ের পরিমাণ লিখুন:`
+                : `Memo ${sale.invoiceNo}\nDue: ${Storage.formatCurrency(due)}\n\nEnter amount to collect:`,
+            String(due)
+        );
+        if (input === null) return;
+        const amount = parseFloat(input);
+        if (!amount || amount <= 0) {
+            showToast(isBn ? 'সঠিক পরিমাণ লিখুন' : 'Enter a valid amount', 'error');
+            return;
+        }
+
+        const pay = Math.min(amount, due);
+        sale.paidAmount = (Number(sale.paidAmount) || 0) + pay;
+        sale.dueAmount = Math.max(0, due - pay);
+        sale.status = sale.dueAmount > 0 ? 'due' : 'paid';
+        sales[idx] = sale;
+        Storage.saveData(Storage.KEYS.SALES, sales);
+
+        showToast(
+            isBn
+                ? `Walk-in ডিউ আদায়: ${Storage.formatCurrency(pay)} · বাকি ${Storage.formatCurrency(sale.dueAmount)}`
+                : `Walk-in due collected: ${Storage.formatCurrency(pay)} · remaining ${Storage.formatCurrency(sale.dueAmount)}`,
+            'success'
+        );
+
+        if (window.Dashboard) Dashboard.update();
+        this.render();
+
+        // Optional: show memo again
+        if (window.POS && POS.showInvoice) {
+            POS.showInvoice(sale);
+        }
     }
 };
 
