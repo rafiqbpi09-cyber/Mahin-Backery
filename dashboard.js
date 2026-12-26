@@ -310,15 +310,25 @@ function setupChartFilters() {
 }
 
 /**
- * Bind click on Due Amount → open full due list
+ * Bind click on Due Amount → open Due Collection page directly
  */
 function setupDueClick() {
     const dueItem = document.getElementById('totalCustomerDueCard') || document.querySelector('.payment-item.due');
     if (dueItem && !dueItem.dataset.bound) {
         dueItem.dataset.bound = '1';
         dueItem.style.cursor = 'pointer';
-        dueItem.title = 'Click to view customer due list';
-        dueItem.addEventListener('click', () => showDueList());
+        dueItem.title = 'ডিউ আদায় পেজ খুলুন';
+        dueItem.addEventListener('click', () => {
+            if (window.App && typeof App.navigateTo === 'function') {
+                App.navigateTo('due-collection');
+            } else if (window.DueCollection) {
+                DueCollection.render();
+                const nav = document.querySelector('.nav-item[data-page="due-collection"]');
+                if (nav) nav.click();
+            } else {
+                showDueList();
+            }
+        });
     }
 }
 
@@ -593,3 +603,142 @@ window.Dashboard = {
     setupDueClick,
     showDueList
 };
+
+/**
+ * Due Collection page — full page list + collect due
+ */
+const DueCollection = {
+    init() {
+        document.getElementById('btnRefreshDuePage')?.addEventListener('click', () => this.render());
+        document.getElementById('dueCollectSearch')?.addEventListener('input', () => this.render());
+    },
+
+    render() {
+        if (window.Customers && typeof Customers.syncDuesFromSales === 'function') {
+            Customers.syncDuesFromSales();
+        }
+        const isBn = (window.i18n ? i18n.getCurrentLang() : 'bn') === 'bn';
+        const fmt = (n) => Storage.formatCurrency(n);
+        const body = document.getElementById('dueCollectionBody');
+        if (!body) return;
+
+        const q = (document.getElementById('dueCollectSearch')?.value || '').toLowerCase().trim();
+        const sales = Storage.getArray(Storage.KEYS.SALES)
+            .filter(s => (Number(s.dueAmount) || 0) > 0);
+        let customers = Storage.getArray(Storage.KEYS.CUSTOMERS)
+            .filter(c => (Number(c.due) || 0) > 0)
+            .sort((a, b) => (Number(b.due) || 0) - (Number(a.due) || 0));
+
+        if (q) {
+            customers = customers.filter(c =>
+                (c.name || '').toLowerCase().includes(q) ||
+                (c.mobile || '').includes(q)
+            );
+        }
+
+        const totalDue = customers.reduce((s, c) => s + (Number(c.due) || 0), 0);
+        const el = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+        el('duePageTotal', fmt(totalDue));
+        el('duePageCount', customers.length);
+        el('duePageMemos', sales.length);
+
+        if (!customers.length) {
+            body.innerHTML = `<div class="empty-state" style="padding:40px;text-align:center;color:var(--text-muted)">
+                <i class="fas fa-check-circle" style="font-size:2.5rem;opacity:0.35;display:block;margin-bottom:12px"></i>
+                <p>${isBn ? 'কোনো ডিউ নেই' : 'No outstanding dues'}</p>
+            </div>`;
+            return;
+        }
+
+        const memoCount = {};
+        sales.forEach(s => {
+            if (!s.customerId) return;
+            const k = String(s.customerId);
+            memoCount[k] = (memoCount[k] || 0) + 1;
+        });
+
+        body.innerHTML = `
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>${isBn ? 'কাস্টমার' : 'Customer'}</th>
+                            <th>${isBn ? 'মোবাইল' : 'Mobile'}</th>
+                            <th style="text-align:center">${isBn ? 'মেমো' : 'Memos'}</th>
+                            <th style="text-align:right">${isBn ? 'ডিউ' : 'Due'}</th>
+                            <th style="text-align:center">${isBn ? 'অ্যাকশন' : 'Action'}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${customers.map((c, i) => `
+                            <tr>
+                                <td>${i + 1}</td>
+                                <td><strong>${escapeHtml(c.name || '')}</strong></td>
+                                <td>${escapeHtml(c.mobile || '—')}</td>
+                                <td style="text-align:center">${memoCount[String(c.id)] || 0}</td>
+                                <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(c.due)}</td>
+                                <td style="text-align:center;white-space:nowrap">
+                                    <button type="button" class="btn btn-sm btn-primary due-page-collect" data-id="${c.id}">
+                                        <i class="fas fa-hand-holding-usd"></i> ${isBn ? 'ডিউ আদায়' : 'Collect Due'}
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-secondary due-page-detail" data-id="${c.id}" title="${isBn ? 'বিস্তারিত' : 'Details'}">
+                                        <i class="fas fa-list"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr class="due-page-detail-row" data-id="${c.id}" style="display:none">
+                                <td colspan="6" style="background:var(--bg-body);padding:12px 16px" id="due-page-detail-${c.id}"></td>
+                            </tr>
+                        `).join('')}
+                        <tr style="background:var(--bg-body)">
+                            <td colspan="4" style="text-align:right;font-weight:700">${isBn ? 'মোট ডিউ' : 'Total Due'}</td>
+                            <td style="text-align:right;color:var(--danger);font-weight:700">${fmt(totalDue)}</td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>`;
+
+        body.querySelectorAll('.due-page-collect').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-id');
+                if (window.Customers) Customers.openReceivePayment(id);
+            });
+        });
+
+        body.querySelectorAll('.due-page-detail').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-id');
+                const row = body.querySelector(`.due-page-detail-row[data-id="${id}"]`);
+                const cell = document.getElementById('due-page-detail-' + id);
+                if (!row || !cell) return;
+                const open = row.style.display !== 'none';
+                body.querySelectorAll('.due-page-detail-row').forEach(r => { r.style.display = 'none'; });
+                if (open) return;
+                const custSales = sales.filter(s => String(s.customerId) === String(id));
+                if (!custSales.length) {
+                    cell.innerHTML = `<span style="color:var(--text-muted)">${isBn ? 'বাকি মেমো নেই' : 'No due memos'}</span>`;
+                } else {
+                    cell.innerHTML = custSales.map(s => `
+                        <div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--border-light)">
+                            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px">
+                                <strong>${escapeHtml(s.invoiceNo || '')}</strong>
+                                <span style="color:var(--text-muted);font-size:0.85rem">${s.date ? new Date(s.date).toLocaleDateString() : ''}</span>
+                                <span style="color:var(--danger);font-weight:600">${isBn ? 'বাকি' : 'Due'}: ${fmt(s.dueAmount)}</span>
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="POS.openMemoById('${s.id}')">
+                                    <i class="fas fa-file-invoice"></i> ${isBn ? 'মেমো' : 'Memo'}
+                                </button>
+                            </div>
+                            <div style="font-size:0.85rem">
+                                ${(s.items || []).map(it => `${escapeHtml(it.name)} × ${it.qty}`).join(' · ') || '—'}
+                            </div>
+                        </div>`).join('');
+                }
+                row.style.display = '';
+            });
+        });
+    }
+};
+
+window.DueCollection = DueCollection;

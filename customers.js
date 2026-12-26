@@ -520,6 +520,7 @@ const Customers = {
         );
         this.render();
         if (window.Dashboard) Dashboard.update();
+        if (window.DueCollection) DueCollection.render();
         if (document.getElementById('dueListModal')?.classList.contains('active') && window.Dashboard?.showDueList) {
             Dashboard.showDueList();
         }

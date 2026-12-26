@@ -83,6 +83,12 @@
                         <span data-i18n="customers">Customers</span>
                     </a>
                 </li>
+                <li class="nav-item" data-page="due-collection">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-hand-holding-usd"></i>
+                        <span data-i18n="dueCollection">ডিউ আদায়</span>
+                    </a>
+                </li>
                 <li class="nav-item" data-page="suppliers">
                     <a href="#" class="nav-link">
                         <i class="fas fa-handshake"></i>
@@ -714,6 +720,46 @@
                                 </tbody>
                             </table>
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== DUE COLLECTION PAGE ========== -->
+            <section class="page" id="page-due-collection">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="dueCollectSearch" placeholder="Search customer..." data-i18n-placeholder="searchCustomers">
+                        </div>
+                    </div>
+                    <div class="toolbar-right">
+                        <button type="button" class="btn btn-secondary" id="btnRefreshDuePage">
+                            <i class="fas fa-sync-alt"></i>
+                            <span data-i18n="refresh">Refresh</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="mini-stats" id="duePageStats">
+                    <div class="mini-stat warning">
+                        <span class="mini-stat-label" data-i18n="totalCustomerDue">Total Customer Due</span>
+                        <span class="mini-stat-value" id="duePageTotal">৳ 0</span>
+                    </div>
+                    <div class="mini-stat">
+                        <span class="mini-stat-label" data-i18n="customersWithDue">Customers with Due</span>
+                        <span class="mini-stat-value" id="duePageCount">0</span>
+                    </div>
+                    <div class="mini-stat">
+                        <span class="mini-stat-label" data-i18n="dueMemos">Due Memos</span>
+                        <span class="mini-stat-value" id="duePageMemos">0</span>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 data-i18n="dueCollection">ডিউ আদায়</h3>
+                    </div>
+                    <div class="card-body" id="dueCollectionBody">
+                        <p style="color:var(--text-muted);padding:20px;text-align:center">Loading...</p>
                     </div>
                 </div>
             </section>

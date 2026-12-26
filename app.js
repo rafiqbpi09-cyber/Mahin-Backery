@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (window.Suppliers) Suppliers.init();
     if (window.Purchases) Purchases.init();
     if (window.Customers) Customers.init();
+    if (window.DueCollection) DueCollection.init();
     if (window.Expenses) Expenses.init();
     if (window.Settings) Settings.init();
     if (window.Orders) Orders.init();
@@ -221,6 +222,7 @@ function setupNavigation() {
         categories: { title: 'categories', subtitle: null },
         purchases: { title: 'purchases', subtitle: null },
         customers: { title: 'customers', subtitle: null },
+        'due-collection': { title: 'dueCollection', subtitle: 'dueCollectionSubtitle' },
         suppliers: { title: 'suppliers', subtitle: null },
         production: { title: 'production', subtitle: null },
         'raw-materials': { title: 'rawMaterials', subtitle: null },
@@ -280,6 +282,8 @@ function setupNavigation() {
             if (window.Expenses) Expenses.render();
         } else if (pageId === 'customers') {
             if (window.Customers) Customers.render();
+        } else if (pageId === 'due-collection') {
+            if (window.DueCollection) DueCollection.render();
         } else if (pageId === 'suppliers') {
             if (window.Suppliers) Suppliers.render();
         } else if (pageId === 'purchases') {
