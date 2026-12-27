@@ -656,6 +656,29 @@ const Customers = {
         else if (appliedToDue > 0) payType = 'due';
 
         const payRef = window.POS ? POS.collectPaymentRef('recv') : { method, summary: method };
+        {
+            let refMsg = '';
+            if (method === 'Cash' && !payRef.receivedBy) {
+                refMsg = isBn ? 'ক্যাশ গ্রহণকারীর নাম লিখুন' : 'Enter cash receiver name';
+            } else if (method === 'bKash' && !payRef.trxId) {
+                refMsg = isBn ? 'bKash TrxID লিখুন' : 'Enter bKash TrxID';
+            } else if (method === 'Nagad' && !payRef.trxId) {
+                refMsg = isBn ? 'Nagad ট্রানজেকশন নম্বর লিখুন' : 'Enter Nagad TrxID';
+            } else if (method === 'Card' && (!payRef.cardLast4 || !payRef.authCode)) {
+                refMsg = isBn ? 'কার্ড শেষ ৪ ডিজিট ও অ্যাপ্রুভাল কোড লিখুন' : 'Enter card last 4 + approval code';
+            } else if (method === 'Other' && !payRef.otherRef) {
+                refMsg = isBn ? 'অন্যান্য রেফারেন্স/তথ্য লিখুন' : 'Enter Other payment reference';
+            }
+            if (refMsg) {
+                if (error) {
+                    error.textContent = refMsg;
+                    error.classList.add('show');
+                } else {
+                    showToast(refMsg, 'error');
+                }
+                return;
+            }
+        }
         const payment = {
             id: Storage.generateId('pay'),
             amount,

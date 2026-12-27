@@ -422,20 +422,45 @@ const POS = {
         const now = new Date().toISOString();
         const payRef = this.collectPaymentRef();
 
-        // Soft require reference when money is received
+        // Hard block: security fields required when money is received
         if (totals.paid > 0) {
             const m = this.paymentMethod;
-            const missing =
-                (m === 'Cash' && !payRef.receivedBy) ||
-                (m === 'bKash' && (!payRef.accountNo || !payRef.trxId)) ||
-                (m === 'Nagad' && (!payRef.accountNo || !payRef.trxId)) ||
-                (m === 'Card' && (!payRef.cardLast4 || !payRef.authCode)) ||
-                (m === 'Other' && !payRef.otherRef);
-            if (missing) {
-                const ok = confirm(langSale === 'bn'
-                    ? 'পেমেন্ট রেফারেন্স/ট্রানজেকশন তথ্য খালি। তবুও চালিয়ে যাবেন?'
-                    : 'Payment reference is empty. Continue anyway?');
-                if (!ok) return;
+            let refMsg = '';
+            if (m === 'Cash' && !payRef.receivedBy) {
+                refMsg = langSale === 'bn'
+                    ? 'ক্যাশ গ্রহণকারীর নাম লিখুন — তারপর মেমো তৈরি করুন।'
+                    : 'Enter cash receiver name before creating memo.';
+            } else if (m === 'bKash' && !payRef.trxId) {
+                refMsg = langSale === 'bn'
+                    ? 'bKash ট্রানজেকশন নম্বর (TrxID) লিখুন — তারপর মেমো তৈরি করুন।'
+                    : 'Enter bKash TrxID before creating memo.';
+            } else if (m === 'Nagad' && !payRef.trxId) {
+                refMsg = langSale === 'bn'
+                    ? 'Nagad ট্রানজেকশন নম্বর লিখুন — তারপর মেমো তৈরি করুন।'
+                    : 'Enter Nagad transaction ID before creating memo.';
+            } else if (m === 'Card' && (!payRef.cardLast4 || !payRef.authCode)) {
+                refMsg = langSale === 'bn'
+                    ? 'কার্ডের শেষ ৪ ডিজিট ও অ্যাপ্রুভাল কোড লিখুন।'
+                    : 'Enter card last 4 digits and approval code.';
+            } else if (m === 'Other' && !payRef.otherRef) {
+                refMsg = langSale === 'bn'
+                    ? 'অন্যান্য পেমেন্টের রেফারেন্স/তথ্য লিখুন — তারপর মেমো তৈরি করুন।'
+                    : 'Enter Other payment reference before creating memo.';
+            }
+            if (refMsg) {
+                showToast(refMsg, 'error');
+                const focusId = m === 'Cash' ? 'posRefCashBy'
+                    : m === 'bKash' ? 'posRefBkashTrx'
+                    : m === 'Nagad' ? 'posRefNagadTrx'
+                    : m === 'Card' ? (!payRef.cardLast4 ? 'posRefCardLast4' : 'posRefCardAuth')
+                    : 'posRefOther';
+                const el = document.getElementById(focusId);
+                if (el) {
+                    el.focus();
+                    el.classList.add('ref-required-flash');
+                    setTimeout(() => el.classList.remove('ref-required-flash'), 1500);
+                }
+                return;
             }
         }
 

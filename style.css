@@ -2094,6 +2094,17 @@ input, select, textarea {
     box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
 }
 
+.pos-pay-ref-fields input.ref-required-flash {
+    border-color: #DC2626 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35) !important;
+    animation: refFlash 0.4s ease 2;
+}
+
+@keyframes refFlash {
+    0%, 100% { background: #fff; }
+    50% { background: #FEE2E2; }
+}
+
 #receivePayRefBox {
     margin-bottom: 12px;
 }
