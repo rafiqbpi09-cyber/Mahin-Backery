@@ -26,6 +26,13 @@ const Customers = {
         const payForm = document.getElementById('receivePaymentForm');
         if (payForm) payForm.addEventListener('submit', (e) => this.savePayment(e));
 
+        const recvMethod = document.getElementById('receivePaymentMethod');
+        if (recvMethod) {
+            recvMethod.addEventListener('change', () => {
+                if (window.POS) POS.showPayRefFields(recvMethod.value, 'receivePayRefBox');
+            });
+        }
+
         document.getElementById('btnAdvanceList')?.addEventListener('click', () => this.showAdvanceList());
         document.getElementById('custAdvanceStatCard')?.addEventListener('click', () => this.showAdvanceList());
     },
@@ -422,6 +429,14 @@ const Customers = {
         }
         document.getElementById('receiveNote').value = '';
         document.getElementById('receivePaymentError').classList.remove('show');
+        const methodSel = document.getElementById('receivePaymentMethod');
+        if (methodSel) methodSel.value = 'Cash';
+        ['recvRefCashBy', 'recvRefBkashNo', 'recvRefBkashTrx', 'recvRefNagadNo', 'recvRefNagadTrx',
+            'recvRefCardLast4', 'recvRefCardAuth', 'recvRefOther'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+        if (window.POS) POS.showPayRefFields('Cash', 'receivePayRefBox');
 
         // Modal title — due collect vs pure advance
         const title = document.querySelector('#receivePaymentModal .modal-header h2');
@@ -640,12 +655,14 @@ const Customers = {
         else if (appliedToAdvance > 0) payType = 'advance';
         else if (appliedToDue > 0) payType = 'due';
 
+        const payRef = window.POS ? POS.collectPaymentRef('recv') : { method, summary: method };
         const payment = {
             id: Storage.generateId('pay'),
             amount,
             method,
             note,
             type: payType,
+            paymentRef: payRef,
             previousDue,
             previousAdvance,
             appliedToDue,
@@ -770,7 +787,7 @@ const Customers = {
                     <thead><tr><th>${isBn ? 'বিবরণ' : 'Description'}</th><th class="r">${isBn ? 'পরিমাণ' : 'Amount'}</th></tr></thead>
                     <tbody>
                         <tr><td>${isBn ? 'আগের বাকি' : 'Previous Due'}</td><td class="r">${Storage.formatCurrency(payment.previousDue)}</td></tr>
-                        <tr><td><strong>${isBn ? 'এবার পরিশোধ' : 'Payment Received'}</strong> (${escapeHtml(payment.method || 'Cash')})</td>
+                        <tr><td><strong>${isBn ? 'এবার পরিশোধ' : 'Payment Received'}</strong> (${escapeHtml(payment.method || 'Cash')})${(payment.paymentRef && payment.paymentRef.summary) ? `<br><small>${escapeHtml(payment.paymentRef.summary)}</small>` : ''}</td>
                             <td class="r" style="color:var(--success);font-weight:700">${Storage.formatCurrency(payment.amount)}</td></tr>
                         <tr><td>${isBn ? 'বাকি সমন্বয়' : 'Applied to Due'}</td><td class="r">${Storage.formatCurrency(payment.appliedToDue)}</td></tr>
                         ${(payment.amount - payment.appliedToDue) > 0 ? `<tr><td>${isBn ? 'অগ্রিম জমা' : 'Added to Advance'}</td><td class="r">${Storage.formatCurrency(payment.amount - payment.appliedToDue)}</td></tr>` : ''}

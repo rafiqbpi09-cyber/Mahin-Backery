@@ -505,6 +505,34 @@
                                     <button type="button" class="pay-method" data-method="Card"><i class="fas fa-credit-card"></i> Card</button>
                                     <button type="button" class="pay-method" data-method="Other"><i class="fas fa-ellipsis-h"></i> Other</button>
                                 </div>
+                                <div class="pos-pay-ref" id="posPayRefBox">
+                                    <div class="pos-pay-ref-fields" data-for="Cash">
+                                        <label>ক্যাশ গ্রহণকারী</label>
+                                        <input type="text" id="posRefCashBy" placeholder="টাকা যার কাছে দিয়েছে (নাম)">
+                                    </div>
+                                    <div class="pos-pay-ref-fields" data-for="bKash" hidden>
+                                        <label>bKash নম্বর</label>
+                                        <input type="text" id="posRefBkashNo" placeholder="01XXXXXXXXX">
+                                        <label>TrxID</label>
+                                        <input type="text" id="posRefBkashTrx" placeholder="ট্রানজেকশন আইডি">
+                                    </div>
+                                    <div class="pos-pay-ref-fields" data-for="Nagad" hidden>
+                                        <label>Nagad নম্বর</label>
+                                        <input type="text" id="posRefNagadNo" placeholder="01XXXXXXXXX">
+                                        <label>TrxID</label>
+                                        <input type="text" id="posRefNagadTrx" placeholder="ট্রানজেকশন আইডি">
+                                    </div>
+                                    <div class="pos-pay-ref-fields" data-for="Card" hidden>
+                                        <label>কার্ড শেষ ৪ ডিজিট</label>
+                                        <input type="text" id="posRefCardLast4" placeholder="XXXX" maxlength="4">
+                                        <label>অ্যাপ্রুভাল কোড</label>
+                                        <input type="text" id="posRefCardAuth" placeholder="Auth / Approval">
+                                    </div>
+                                    <div class="pos-pay-ref-fields" data-for="Other" hidden>
+                                        <label>রেফারেন্স / নোট</label>
+                                        <input type="text" id="posRefOther" placeholder="ব্যাংক, চেক নং ইত্যাদি">
+                                    </div>
+                                </div>
                             </div>
                             <button class="btn btn-primary btn-checkout" id="posCheckout" disabled>
                                 <i class="fas fa-file-invoice"></i>
@@ -1664,6 +1692,34 @@
                         <option value="Card">Card</option>
                         <option value="Other">Other</option>
                     </select>
+                </div>
+                <div class="pos-pay-ref" id="receivePayRefBox">
+                    <div class="pos-pay-ref-fields" data-for="Cash">
+                        <label>ক্যাশ গ্রহণকারী</label>
+                        <input type="text" id="recvRefCashBy" placeholder="টাকা যার কাছে দিয়েছে (নাম)">
+                    </div>
+                    <div class="pos-pay-ref-fields" data-for="bKash" hidden>
+                        <label>bKash নম্বর</label>
+                        <input type="text" id="recvRefBkashNo" placeholder="01XXXXXXXXX">
+                        <label>TrxID</label>
+                        <input type="text" id="recvRefBkashTrx" placeholder="ট্রানজেকশন আইডি">
+                    </div>
+                    <div class="pos-pay-ref-fields" data-for="Nagad" hidden>
+                        <label>Nagad নম্বর</label>
+                        <input type="text" id="recvRefNagadNo" placeholder="01XXXXXXXXX">
+                        <label>TrxID</label>
+                        <input type="text" id="recvRefNagadTrx" placeholder="ট্রানজেকশন আইডি">
+                    </div>
+                    <div class="pos-pay-ref-fields" data-for="Card" hidden>
+                        <label>কার্ড শেষ ৪ ডিজিট</label>
+                        <input type="text" id="recvRefCardLast4" placeholder="XXXX" maxlength="4">
+                        <label>অ্যাপ্রুভাল কোড</label>
+                        <input type="text" id="recvRefCardAuth" placeholder="Auth / Approval">
+                    </div>
+                    <div class="pos-pay-ref-fields" data-for="Other" hidden>
+                        <label>রেফারেন্স / নোট</label>
+                        <input type="text" id="recvRefOther" placeholder="ব্যাংক, চেক নং ইত্যাদি">
+                    </div>
                 </div>
                 <div class="form-group">
                     <label data-i18n="note">Note</label>

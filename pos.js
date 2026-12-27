@@ -47,8 +47,10 @@ const POS = {
                 document.querySelectorAll('#posPaymentMethods .pay-method').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 this.paymentMethod = btn.dataset.method;
+                this.showPayRefFields(this.paymentMethod);
             });
         });
+        this.showPayRefFields(this.paymentMethod || 'Cash');
 
         const checkout = document.getElementById('posCheckout');
         if (checkout) {
@@ -309,6 +311,75 @@ const POS = {
         return `INV-${today}-${String(todayCount).padStart(3, '0')}`;
     },
 
+    showPayRefFields(method, rootId) {
+        const root = document.getElementById(rootId || 'posPayRefBox');
+        if (!root) return;
+        root.querySelectorAll('.pos-pay-ref-fields').forEach(el => {
+            el.hidden = el.getAttribute('data-for') !== method;
+        });
+    },
+
+    collectPaymentRef(prefix) {
+        // prefix: '' for POS (posRef*), 'recv' for receive modal
+        const method = this.paymentMethod || 'Cash';
+        const g = (id) => (document.getElementById(id)?.value || '').trim();
+        const ref = { method, receivedBy: '', accountNo: '', trxId: '', cardLast4: '', authCode: '', otherRef: '', summary: '' };
+
+        if (prefix === 'recv') {
+            const m = document.getElementById('receivePaymentMethod')?.value || 'Cash';
+            ref.method = m;
+            if (m === 'Cash') {
+                ref.receivedBy = g('recvRefCashBy');
+                ref.summary = ref.receivedBy ? `Cash · ${ref.receivedBy}` : 'Cash';
+            } else if (m === 'bKash') {
+                ref.accountNo = g('recvRefBkashNo');
+                ref.trxId = g('recvRefBkashTrx');
+                ref.summary = [ref.accountNo && `bKash ${ref.accountNo}`, ref.trxId && `Trx ${ref.trxId}`].filter(Boolean).join(' · ') || 'bKash';
+            } else if (m === 'Nagad') {
+                ref.accountNo = g('recvRefNagadNo');
+                ref.trxId = g('recvRefNagadTrx');
+                ref.summary = [ref.accountNo && `Nagad ${ref.accountNo}`, ref.trxId && `Trx ${ref.trxId}`].filter(Boolean).join(' · ') || 'Nagad';
+            } else if (m === 'Card') {
+                ref.cardLast4 = g('recvRefCardLast4');
+                ref.authCode = g('recvRefCardAuth');
+                ref.summary = [ref.cardLast4 && `Card ****${ref.cardLast4}`, ref.authCode && `Auth ${ref.authCode}`].filter(Boolean).join(' · ') || 'Card';
+            } else {
+                ref.otherRef = g('recvRefOther');
+                ref.summary = ref.otherRef || 'Other';
+            }
+            return ref;
+        }
+
+        if (method === 'Cash') {
+            ref.receivedBy = g('posRefCashBy');
+            ref.summary = ref.receivedBy ? `Cash · Received by: ${ref.receivedBy}` : 'Cash';
+        } else if (method === 'bKash') {
+            ref.accountNo = g('posRefBkashNo');
+            ref.trxId = g('posRefBkashTrx');
+            ref.summary = [ref.accountNo && `bKash ${ref.accountNo}`, ref.trxId && `Trx ${ref.trxId}`].filter(Boolean).join(' · ') || 'bKash';
+        } else if (method === 'Nagad') {
+            ref.accountNo = g('posRefNagadNo');
+            ref.trxId = g('posRefNagadTrx');
+            ref.summary = [ref.accountNo && `Nagad ${ref.accountNo}`, ref.trxId && `Trx ${ref.trxId}`].filter(Boolean).join(' · ') || 'Nagad';
+        } else if (method === 'Card') {
+            ref.cardLast4 = g('posRefCardLast4');
+            ref.authCode = g('posRefCardAuth');
+            ref.summary = [ref.cardLast4 && `Card ****${ref.cardLast4}`, ref.authCode && `Auth ${ref.authCode}`].filter(Boolean).join(' · ') || 'Card';
+        } else {
+            ref.otherRef = g('posRefOther');
+            ref.summary = ref.otherRef || 'Other';
+        }
+        return ref;
+    },
+
+    clearPayRefFields() {
+        ['posRefCashBy', 'posRefBkashNo', 'posRefBkashTrx', 'posRefNagadNo', 'posRefNagadTrx',
+            'posRefCardLast4', 'posRefCardAuth', 'posRefOther'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+    },
+
     completeSale() {
         if (this.cart.length === 0) {
             showToast(window.i18n?.getCurrentLang() === 'bn' ? 'কার্টে কোনো পণ্য নেই' : 'Cart is empty', 'warning');
@@ -349,6 +420,24 @@ const POS = {
 
         const invoiceNo = this.generateInvoiceNo();
         const now = new Date().toISOString();
+        const payRef = this.collectPaymentRef();
+
+        // Soft require reference when money is received
+        if (totals.paid > 0) {
+            const m = this.paymentMethod;
+            const missing =
+                (m === 'Cash' && !payRef.receivedBy) ||
+                (m === 'bKash' && (!payRef.accountNo || !payRef.trxId)) ||
+                (m === 'Nagad' && (!payRef.accountNo || !payRef.trxId)) ||
+                (m === 'Card' && (!payRef.cardLast4 || !payRef.authCode)) ||
+                (m === 'Other' && !payRef.otherRef);
+            if (missing) {
+                const ok = confirm(langSale === 'bn'
+                    ? 'পেমেন্ট রেফারেন্স/ট্রানজেকশন তথ্য খালি। তবুও চালিয়ে যাবেন?'
+                    : 'Payment reference is empty. Continue anyway?');
+                if (!ok) return;
+            }
+        }
 
         const sale = {
             id: Storage.generateId('sale'),
@@ -371,6 +460,7 @@ const POS = {
             dueAmount: totals.due,
             changeAmount: totals.change || 0,
             paymentMethod: this.paymentMethod,
+            paymentRef: payRef,
             status: totals.due > 0 ? 'due' : 'paid',
             createdAt: now
         };
@@ -451,6 +541,7 @@ const POS = {
         this.cart = [];
         document.getElementById('posDiscount').value = 0;
         document.getElementById('posPaid').value = 0;
+        this.clearPayRefFields();
         this.renderCart();
         this.renderProducts();
 
@@ -558,7 +649,7 @@ const POS = {
                     </div>
                     <div class="memo-info-box right">
                         <div><span class="lbl">${L.customer}</span> <strong>${escapeHtml(sale.customerName || (isBn ? 'নগদ গ্রাহক' : 'Walk-in'))}</strong></div>
-                        <div><span class="lbl">${L.payment}</span> ${escapeHtml(sale.paymentMethod || 'Cash')}</div>
+                        <div><span class="lbl">${L.payment}</span> ${escapeHtml(sale.paymentMethod || 'Cash')}${(sale.paymentRef && sale.paymentRef.summary) ? `<br><small style="color:#555">${escapeHtml(sale.paymentRef.summary)}</small>` : ''}</div>
                         <div><span class="memo-status ${statusClass}">${statusLabel}</span></div>
                     </div>
                 </div>
@@ -758,7 +849,7 @@ const POS = {
         lines.push(`${isBn ? 'মেমো নং' : 'Memo No'}: *${sale.invoiceNo}*`);
         lines.push(`${isBn ? 'তারিখ' : 'Date'}: ${dateStr}`);
         lines.push(`${isBn ? 'গ্রাহক' : 'Customer'}: ${sale.customerName || (isBn ? 'নগদ গ্রাহক' : 'Walk-in')}`);
-        lines.push(`${isBn ? 'পেমেন্ট' : 'Payment'}: ${sale.paymentMethod || 'Cash'}`);
+        lines.push(`${isBn ? 'পেমেন্ট' : 'Payment'}: ${sale.paymentMethod || 'Cash'}${(sale.paymentRef && sale.paymentRef.summary) ? ' · ' + sale.paymentRef.summary : ''}`);
         lines.push(`${isBn ? 'স্ট্যাটাস' : 'Status'}: *${status}*`);
         lines.push(line);
         lines.push(`*${isBn ? 'পণ্য তালিকা' : 'Items'}*`);
