@@ -1894,11 +1894,13 @@ input, select, textarea {
 .pos-cart-item {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px;
+    gap: 6px;
+    padding: 5px 8px;
     background: var(--bg-body);
-    border-radius: var(--radius-sm);
-    margin-bottom: 8px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    min-height: 0;
+    line-height: 1.25;
 }
 
 .pos-cart-item-info {
@@ -1907,32 +1909,34 @@ input, select, textarea {
 }
 
 .pos-cart-item-info strong {
-    font-size: 0.88rem;
+    font-size: 0.8rem;
     display: block;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    line-height: 1.2;
 }
 
 .pos-cart-item-info small {
-    font-size: 0.75rem;
+    font-size: 0.68rem;
     color: var(--text-muted);
+    line-height: 1.15;
 }
 
 .pos-qty-controls {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
 }
 
 .pos-qty-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
     background: var(--bg-card);
     border: 1px solid var(--border);
     color: var(--text-primary);
-    font-size: 0.85rem;
+    font-size: 0.75rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1947,21 +1951,22 @@ input, select, textarea {
 
 .pos-qty-val {
     font-weight: 700;
-    font-size: 0.9rem;
-    min-width: 24px;
+    font-size: 0.8rem;
+    min-width: 18px;
     text-align: center;
 }
 
 .pos-cart-item-total {
     font-weight: 700;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
     white-space: nowrap;
 }
 
 .pos-cart-item-remove {
     color: var(--danger);
     opacity: 0.6;
-    padding: 4px;
+    padding: 2px;
+    font-size: 0.75rem;
     transition: var(--transition);
 }
 
@@ -1971,7 +1976,7 @@ input, select, textarea {
 
 /* Cart Summary */
 .pos-cart-summary {
-    padding: 14px 16px 16px;
+    padding: 10px 14px 14px;
     border-top: 1px solid var(--border-light);
     background: var(--bg-body);
 }
@@ -1980,17 +1985,30 @@ input, select, textarea {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 10px;
-    font-size: 0.9rem;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
 }
 
 .pos-summary-row.pos-grand {
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     font-weight: 700;
-    padding: 8px 0;
-    border-top: 1px dashed var(--border);
-    border-bottom: 1px dashed var(--border);
-    margin: 8px 0 12px;
+    padding: 8px 12px;
+    margin: 8px 0 10px;
+    border-radius: 8px;
+    border: none;
+    background: linear-gradient(135deg, #2C1810 0%, #5C3D2E 100%);
+    color: #F8F5F0;
+}
+
+.pos-summary-row.pos-grand span,
+.pos-summary-row.pos-grand strong {
+    color: #F8F5F0;
+}
+
+.pos-summary-row.pos-grand strong {
+    color: #E9C46A;
+    font-size: 1.15rem;
+    letter-spacing: 0.02em;
 }
 
 .pos-discount-input {
