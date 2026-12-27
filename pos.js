@@ -248,9 +248,23 @@ const POS = {
         return { subtotal, discount, grand, paid, due, change };
     },
 
+    updateCartCount() {
+        const el = document.getElementById('posCartCount');
+        if (!el) return;
+        const isBn = (window.i18n ? i18n.getCurrentLang() : 'bn') === 'bn';
+        const lines = this.cart.length;
+        const qty = this.cart.reduce((s, it) => s + (Number(it.qty) || 0), 0);
+        el.textContent = isBn
+            ? `${lines} আইটেম · ${qty} পিস`
+            : `${lines} items · ${qty} pcs`;
+        el.classList.toggle('has-items', lines > 0);
+    },
+
     renderCart() {
         const container = document.getElementById('posCartItems');
         if (!container) return;
+
+        this.updateCartCount();
 
         if (this.cart.length === 0) {
             container.innerHTML = `
@@ -259,7 +273,6 @@ const POS = {
                     <p data-i18n="cartEmpty">Cart is empty. Add products.</p>
                 </div>
             `;
-            // Reset paid/discount optionally
             this.updateTotals();
             return;
         }

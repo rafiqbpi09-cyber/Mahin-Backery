@@ -1846,10 +1846,27 @@ input, select, textarea {
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
 }
 
 .pos-cart-header h3 i {
     color: var(--primary);
+}
+
+.pos-cart-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--bg-body);
+    color: var(--text-muted);
+}
+
+.pos-cart-count.has-items {
+    background: rgba(201, 162, 39, 0.2);
+    color: #8B6914;
 }
 
 .pos-customer-row {
