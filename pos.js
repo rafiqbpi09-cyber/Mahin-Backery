@@ -418,51 +418,69 @@ const POS = {
             if (cust) customerName = cust.name;
         }
 
-        const invoiceNo = this.generateInvoiceNo();
-        const now = new Date().toISOString();
-        const payRef = this.collectPaymentRef();
+        // Sync payment method from active button (more reliable)
+        const activePayBtn = document.querySelector('#posPaymentMethods .pay-method.active');
+        if (activePayBtn && activePayBtn.dataset.method) {
+            this.paymentMethod = activePayBtn.dataset.method;
+        }
+        // Re-read paid from DOM
+        let paidNow = parseFloat(document.getElementById('posPaid')?.value);
+        if (isNaN(paidNow) || paidNow < 0) paidNow = 0;
+        totals.paid = paidNow;
+        totals.due = Math.max(0, (totals.grand || 0) - paidNow);
+        totals.change = Math.max(0, paidNow - (totals.grand || 0));
 
-        // Hard block: security fields required when money is received
-        if (totals.paid > 0) {
-            const m = this.paymentMethod;
+        const payRef = this.collectPaymentRef();
+        const m = this.paymentMethod || 'Cash';
+
+        // ALWAYS require security fields when any money is received (paid > 0)
+        // Also require when sale is fully paid (due === 0 and grand > 0)
+        const needsPayDoc = paidNow > 0 || ((totals.grand || 0) > 0 && totals.due <= 0);
+        if (needsPayDoc) {
             let refMsg = '';
+            let focusId = '';
             if (m === 'Cash' && !payRef.receivedBy) {
                 refMsg = langSale === 'bn'
-                    ? 'ক্যাশ গ্রহণকারীর নাম লিখুন — তারপর মেমো তৈরি করুন।'
-                    : 'Enter cash receiver name before creating memo.';
+                    ? 'ক্যাশ গ্রহণকারীর নাম লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                    : 'Enter cash receiver name. Memo cannot be created without it.';
+                focusId = 'posRefCashBy';
             } else if (m === 'bKash' && !payRef.trxId) {
                 refMsg = langSale === 'bn'
-                    ? 'bKash ট্রানজেকশন নম্বর (TrxID) লিখুন — তারপর মেমো তৈরি করুন।'
-                    : 'Enter bKash TrxID before creating memo.';
+                    ? 'bKash ট্রানজেকশন নম্বর (TrxID) লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                    : 'Enter bKash TrxID. Memo cannot be created without it.';
+                focusId = 'posRefBkashTrx';
             } else if (m === 'Nagad' && !payRef.trxId) {
                 refMsg = langSale === 'bn'
-                    ? 'Nagad ট্রানজেকশন নম্বর লিখুন — তারপর মেমো তৈরি করুন।'
-                    : 'Enter Nagad transaction ID before creating memo.';
+                    ? 'Nagad ট্রানজেকশন নম্বর লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                    : 'Enter Nagad TrxID. Memo cannot be created without it.';
+                focusId = 'posRefNagadTrx';
             } else if (m === 'Card' && (!payRef.cardLast4 || !payRef.authCode)) {
                 refMsg = langSale === 'bn'
-                    ? 'কার্ডের শেষ ৪ ডিজিট ও অ্যাপ্রুভাল কোড লিখুন।'
+                    ? 'কার্ডের শেষ ৪ ডিজিট ও অ্যাপ্রুভাল কোড লিখুন। ছাড়া মেমো তৈরি হবে না।'
                     : 'Enter card last 4 digits and approval code.';
-            } else if (m === 'Other' && !payRef.otherRef) {
+                focusId = !payRef.cardLast4 ? 'posRefCardLast4' : 'posRefCardAuth';
+            } else if ((m === 'Other' || !['Cash', 'bKash', 'Nagad', 'Card'].includes(m)) && !payRef.otherRef) {
                 refMsg = langSale === 'bn'
-                    ? 'অন্যান্য পেমেন্টের রেফারেন্স/তথ্য লিখুন — তারপর মেমো তৈরি করুন।'
-                    : 'Enter Other payment reference before creating memo.';
+                    ? 'অন্যান্য পেমেন্টের রেফারেন্স/তথ্য লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                    : 'Enter Other payment reference. Memo cannot be created without it.';
+                focusId = 'posRefOther';
             }
             if (refMsg) {
-                showToast(refMsg, 'error');
-                const focusId = m === 'Cash' ? 'posRefCashBy'
-                    : m === 'bKash' ? 'posRefBkashTrx'
-                    : m === 'Nagad' ? 'posRefNagadTrx'
-                    : m === 'Card' ? (!payRef.cardLast4 ? 'posRefCardLast4' : 'posRefCardAuth')
-                    : 'posRefOther';
+                if (typeof showToast === 'function') showToast(refMsg, 'error');
+                alert(refMsg);
+                this.showPayRefFields(m);
                 const el = document.getElementById(focusId);
                 if (el) {
                     el.focus();
                     el.classList.add('ref-required-flash');
-                    setTimeout(() => el.classList.remove('ref-required-flash'), 1500);
+                    setTimeout(() => el.classList.remove('ref-required-flash'), 1800);
                 }
-                return;
+                return; // BLOCK memo
             }
         }
+
+        const invoiceNo = this.generateInvoiceNo();
+        const now = new Date().toISOString();
 
         const sale = {
             id: Storage.generateId('sale'),
