@@ -3294,3 +3294,38 @@ body.login-locked .main-wrapper {
     filter: blur(2px);
     pointer-events: none;
 }
+
+/* Password show/hide */
+.password-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.password-wrap input {
+    width: 100%;
+    padding-right: 42px !important;
+}
+.password-toggle {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: #6B5B4F;
+    cursor: pointer;
+    padding: 6px 10px;
+    font-size: 0.95rem;
+    line-height: 1;
+    border-radius: 6px;
+}
+.password-toggle:hover {
+    color: #2C1810;
+    background: rgba(0,0,0,0.05);
+}
+.login-card .password-wrap input {
+    padding: 10px 42px 10px 12px;
+    border: 1px solid #E8DFD3;
+    border-radius: 8px;
+    font-size: 0.95rem;
+}

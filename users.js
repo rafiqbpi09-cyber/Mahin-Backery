@@ -139,6 +139,7 @@ const Auth = {
 
     initLoginUI() {
         this.ensureSeedUsers();
+        this.bindPasswordToggles();
         const form = document.getElementById('loginForm');
         if (form) {
             form.addEventListener('submit', (e) => {
@@ -163,6 +164,100 @@ const Auth = {
         document.getElementById('btnLogout')?.addEventListener('click', () => {
             if (confirm('লগআউট করবেন?')) this.logout();
         });
+        document.getElementById('btnChangePassword')?.addEventListener('click', () => this.openChangePassword());
+        document.getElementById('changePasswordForm')?.addEventListener('submit', (e) => this.saveChangePassword(e));
+        document.querySelectorAll('[data-close-modal="changePasswordModal"]').forEach(btn => {
+            btn.addEventListener('click', () => this.closeChangePassword());
+        });
+        document.getElementById('changePasswordModal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'changePasswordModal') this.closeChangePassword();
+        });
+    },
+
+    bindPasswordToggles() {
+        if (this._pwToggleBound) return;
+        this._pwToggleBound = true;
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-toggle-password]');
+            if (!btn) return;
+            e.preventDefault();
+            const id = btn.getAttribute('data-toggle-password');
+            const input = document.getElementById(id);
+            if (!input) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            const icon = btn.querySelector('i');
+            if (icon) icon.className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
+        });
+    },
+
+    openChangePassword() {
+        const s = this.getSession();
+        if (!s) {
+            alert('আগে লগইন করুন');
+            return;
+        }
+        const modal = document.getElementById('changePasswordModal');
+        const info = document.getElementById('changePwUserInfo');
+        if (info) info.textContent = `${s.name || ''} · আইডি: ${s.employeeId || ''}`;
+        ['changePwOld', 'changePwNew', 'changePwConfirm'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) { el.value = ''; el.type = 'password'; }
+        });
+        document.querySelectorAll('#changePasswordModal .password-toggle i').forEach(i => {
+            i.className = 'fas fa-eye';
+        });
+        const err = document.getElementById('changePwError');
+        if (err) { err.style.display = 'none'; err.textContent = ''; }
+        if (modal) {
+            modal.classList.add('active');
+            modal.style.display = 'flex';
+            modal.style.opacity = '1';
+            modal.style.visibility = 'visible';
+            modal.style.zIndex = '100000';
+        }
+        setTimeout(() => document.getElementById('changePwOld')?.focus(), 50);
+    },
+
+    closeChangePassword() {
+        const modal = document.getElementById('changePasswordModal');
+        if (!modal) return;
+        modal.classList.remove('active');
+        modal.style.display = '';
+        modal.style.opacity = '';
+        modal.style.visibility = '';
+    },
+
+    saveChangePassword(e) {
+        e.preventDefault();
+        const err = document.getElementById('changePwError');
+        const showErr = (msg) => {
+            if (err) { err.textContent = msg; err.style.display = 'block'; }
+            else alert(msg);
+        };
+        const s = this.getSession();
+        if (!s) { showErr('সেশন নেই — আবার লগইন করুন'); return; }
+
+        const oldPw = document.getElementById('changePwOld')?.value || '';
+        const newPw = document.getElementById('changePwNew')?.value || '';
+        const conf = document.getElementById('changePwConfirm')?.value || '';
+
+        if (!oldPw || !newPw) { showErr('সব ঘর পূরণ করুন'); return; }
+        if (newPw.length < 3) { showErr('নতুন পাসওয়ার্ড কমপক্ষে ৩ অক্ষর'); return; }
+        if (newPw !== conf) { showErr('নতুন পাসওয়ার্ড দুইবার মিলছে না'); return; }
+
+        let users = this.getUsers();
+        const idx = users.findIndex(u => u.id === s.userId || String(u.employeeId) === String(s.employeeId));
+        if (idx === -1) { showErr('ইউজার পাওয়া যায়নি'); return; }
+        if (users[idx].password !== this.hash(oldPw)) {
+            showErr('বর্তমান পাসওয়ার্ড ভুল');
+            return;
+        }
+        users[idx].password = this.hash(newPw);
+        Storage.saveData(Storage.KEYS.USERS, users);
+        this.closeChangePassword();
+        if (typeof showToast === 'function') showToast('পাসওয়ার্ড পরিবর্তন হয়েছে', 'success');
+        else alert('পাসওয়ার্ড পরিবর্তন হয়েছে');
     },
 
     requireAuth() {

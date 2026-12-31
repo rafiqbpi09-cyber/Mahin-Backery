@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <!-- Styles -->
-    <link rel="stylesheet" href="style.css?v=20261231">
+    <link rel="stylesheet" href="style.css?v=20261231f">
     <link rel="stylesheet" href="responsive.css?v=20261231">
 </head>
 <body>
@@ -34,7 +34,12 @@
                 </div>
                 <div class="form-group">
                     <label>পাসওয়ার্ড</label>
-                    <input type="password" id="loginPassword" placeholder="পাসওয়ার্ড" required autocomplete="current-password">
+                    <div class="password-wrap">
+                        <input type="password" id="loginPassword" placeholder="পাসওয়ার্ড" required autocomplete="current-password">
+                        <button type="button" class="password-toggle" data-toggle-password="loginPassword" title="দেখুন/লুকান" aria-label="Toggle password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
                 </div>
                 <div id="loginError" class="login-error" style="display:none"></div>
                 <button type="submit" class="btn btn-primary btn-login">
@@ -229,6 +234,9 @@
                         <strong id="headerUserName">—</strong>
                         <small id="headerUserId"></small>
                     </div>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnChangePassword" title="পাসওয়ার্ড পরিবর্তন">
+                        <i class="fas fa-key"></i>
+                    </button>
                     <button type="button" class="btn btn-sm btn-secondary" id="btnLogout" title="লগআউট">
                         <i class="fas fa-sign-out-alt"></i>
                     </button>
@@ -2122,6 +2130,45 @@
         </div>
     </div>
 
+    <!-- Change Password Modal -->
+    <div class="modal-overlay" id="changePasswordModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>পাসওয়ার্ড পরিবর্তন</h2>
+                <button class="modal-close" data-close-modal="changePasswordModal" type="button"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="changePasswordForm" class="modal-body">
+                <p id="changePwUserInfo" style="margin-bottom:12px;color:var(--text-secondary);font-size:0.9rem"></p>
+                <div class="form-group">
+                    <label>বর্তমান পাসওয়ার্ড <span class="required">*</span></label>
+                    <div class="password-wrap">
+                        <input type="password" id="changePwOld" required autocomplete="current-password">
+                        <button type="button" class="password-toggle" data-toggle-password="changePwOld" title="দেখুন/লুকান"><i class="fas fa-eye"></i></button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>নতুন পাসওয়ার্ড <span class="required">*</span></label>
+                    <div class="password-wrap">
+                        <input type="password" id="changePwNew" required minlength="3" autocomplete="new-password">
+                        <button type="button" class="password-toggle" data-toggle-password="changePwNew" title="দেখুন/লুকান"><i class="fas fa-eye"></i></button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>নতুন পাসওয়ার্ড আবার <span class="required">*</span></label>
+                    <div class="password-wrap">
+                        <input type="password" id="changePwConfirm" required minlength="3" autocomplete="new-password">
+                        <button type="button" class="password-toggle" data-toggle-password="changePwConfirm" title="দেখুন/লুকান"><i class="fas fa-eye"></i></button>
+                    </div>
+                </div>
+                <div id="changePwError" class="form-error" style="display:none"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="changePasswordModal">Cancel</button>
+                <button type="submit" form="changePasswordForm" class="btn btn-primary">পরিবর্তন করুন</button>
+            </div>
+        </div>
+    </div>
+
     <!-- User Modal -->
     <div class="modal-overlay" id="userModal">
         <div class="modal">
@@ -2140,7 +2187,12 @@
                 </div>
                 <div class="form-group">
                     <label>পাসওয়ার্ড</label>
-                    <input type="password" id="userPassword" placeholder="পাসওয়ার্ড">
+                    <div class="password-wrap">
+                        <input type="password" id="userPassword" placeholder="পাসওয়ার্ড">
+                        <button type="button" class="password-toggle" data-toggle-password="userPassword" title="দেখুন/লুকান" aria-label="Toggle password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label>রোল</label>
@@ -2165,7 +2217,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="i18n.js?v=20261231"></script>
     <script src="storage.js?v=20261231d"></script>
-    <script src="users.js?v=20261231e"></script>
+    <script src="users.js?v=20261231f"></script>
     <script src="dashboard.js?v=20261231"></script>
     <script src="categories.js?v=20261231"></script>
     <script src="products.js?v=20261231"></script>
