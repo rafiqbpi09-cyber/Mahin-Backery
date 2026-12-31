@@ -3187,3 +3187,110 @@ body {
 #posChangeRow strong { font-size: 1.1rem; }
 .text-success { color: var(--success) !important; }
 
+
+/* ========== Login ========== */
+.login-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #2C1810 0%, #5C3D2E 50%, #1A120B 100%);
+    padding: 20px;
+}
+.login-overlay:not(.active) {
+    /* still shown by default until Auth hides */
+}
+.login-card {
+    width: 100%;
+    max-width: 400px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px 24px 22px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+}
+.login-brand {
+    text-align: center;
+    margin-bottom: 22px;
+}
+.login-brand i {
+    font-size: 2.2rem;
+    color: #D4A373;
+}
+.login-brand h1 {
+    font-size: 1.35rem;
+    margin: 8px 0 4px;
+    color: #2C1810;
+}
+.login-brand p {
+    font-size: 0.85rem;
+    color: #6B5B4F;
+}
+.login-card .form-group {
+    margin-bottom: 14px;
+}
+.login-card .form-group label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: #2C1810;
+}
+.login-card .form-group input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #E8DFD3;
+    border-radius: 8px;
+    font-size: 0.95rem;
+}
+.btn-login {
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px;
+    font-size: 1rem;
+}
+.login-error {
+    background: #FDECEA;
+    color: #E76F51;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    margin-bottom: 10px;
+}
+.login-hint {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 0.75rem;
+    color: #9A8B7A;
+}
+.header-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: var(--bg-body);
+}
+.header-user-info {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+.header-user-info strong {
+    font-size: 0.82rem;
+}
+.header-user-info small {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+.memo-created-by {
+    margin-top: 6px;
+    font-size: 0.85rem;
+    color: #2C1810;
+}
+body.login-locked .sidebar,
+body.login-locked .main-wrapper {
+    filter: blur(2px);
+    pointer-events: none;
+}

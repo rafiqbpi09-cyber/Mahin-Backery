@@ -17,7 +17,9 @@ const STORAGE_KEYS = {
     STOCK_MOVEMENTS: 'bms_stock_movements',
     SETTINGS: 'bms_settings',
     LANGUAGE: 'bms_language',
-    THEME: 'bms_theme'
+    THEME: 'bms_theme',
+    USERS: 'bms_users',
+    SESSION: 'bms_session'
 };
 
 /**

@@ -520,7 +520,10 @@ const POS = {
             paymentMethod: this.paymentMethod,
             paymentRef: payRef,
             status: totals.due > 0 ? 'due' : 'paid',
-            createdAt: now
+            createdAt: now,
+            createdBy: window.Auth ? Auth.createdByLabel() : '',
+            createdByName: window.Auth?.currentUser()?.name || '',
+            createdById: window.Auth?.currentUser()?.employeeId || ''
         };
 
         // Save sale
@@ -756,6 +759,7 @@ const POS = {
                 <div class="invoice-footer memo-footer">
                     <p>${escapeHtml(settings.invoiceFooter || L.thanks)}</p>
                     <p class="memo-soft">${escapeHtml(sale.invoiceNo)} · ${dateStr}</p>
+                    ${(sale.createdBy || sale.createdByName) ? `<p class="memo-created-by"><strong>Created by:</strong> ${escapeHtml(sale.createdBy || `${sale.createdByName || ''} ${sale.createdById || ''}`.trim())}</p>` : ''}
                 </div>
             </div>
         `;
@@ -932,6 +936,9 @@ const POS = {
         lines.push(line);
         lines.push(settings.invoiceFooter || (isBn ? 'ধন্যবাদ! আবার আসবেন।' : 'Thank you! Visit again.'));
         lines.push(`${sale.invoiceNo} · ${dateStr}`);
+        if (sale.createdBy || sale.createdByName) {
+            lines.push(`Created by: ${sale.createdBy || `${sale.createdByName || ''} ${sale.createdById || ''}`.trim()}`);
+        }
         return lines.join('\n');
     },
 

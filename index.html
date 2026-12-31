@@ -19,6 +19,32 @@
     <link rel="stylesheet" href="responsive.css?v=20261231">
 </head>
 <body>
+    <!-- ========== LOGIN SCREEN ========== -->
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-card">
+            <div class="login-brand">
+                <i class="fas fa-bread-slice"></i>
+                <h1>Mahin Foods</h1>
+                <p>ইউজার আইডি ও পাসওয়ার্ড দিয়ে প্রবেশ করুন</p>
+            </div>
+            <form id="loginForm" autocomplete="off">
+                <div class="form-group">
+                    <label>ইউজার আইডি / Employee ID</label>
+                    <input type="text" id="loginEmployeeId" placeholder="যেমন: 1020" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>পাসওয়ার্ড</label>
+                    <input type="password" id="loginPassword" placeholder="পাসওয়ার্ড" required autocomplete="current-password">
+                </div>
+                <div id="loginError" class="login-error" style="display:none"></div>
+                <button type="submit" class="btn btn-primary btn-login">
+                    <i class="fas fa-sign-in-alt"></i> লগইন
+                </button>
+            </form>
+            <p class="login-hint">ডিফল্ট অ্যাডমিন: <strong>1000</strong> / <strong>admin123</strong></p>
+        </div>
+    </div>
+
     <!-- Sidebar Overlay (Mobile) -->
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
@@ -125,6 +151,12 @@
                         <span data-i18n="reports">Reports</span>
                     </a>
                 </li>
+                <li class="nav-item" data-page="users">
+                    <a href="#" class="nav-link">
+                        <i class="fas fa-user-shield"></i>
+                        <span>ইউজার ম্যানেজমেন্ট</span>
+                    </a>
+                </li>
                 <li class="nav-item" data-page="settings">
                     <a href="#" class="nav-link">
                         <i class="fas fa-cog"></i>
@@ -140,8 +172,8 @@
                     <i class="fas fa-user"></i>
                 </div>
                 <div class="user-details">
-                    <span class="user-name" data-i18n="admin">Admin</span>
-                    <span class="user-role" data-i18n="bakeryOwner">Bakery Owner</span>
+                    <span class="user-name" id="sidebarUserName">—</span>
+                    <span class="user-role" id="sidebarUserRole">—</span>
                 </div>
             </div>
         </div>
@@ -189,6 +221,17 @@
                 <div class="header-date">
                     <i class="fas fa-calendar-alt"></i>
                     <span id="currentDate"></span>
+                </div>
+
+                <!-- Logged-in user -->
+                <div class="header-user" id="headerUserBox">
+                    <div class="header-user-info">
+                        <strong id="headerUserName">—</strong>
+                        <small id="headerUserId"></small>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnLogout" title="লগআউট">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
                 </div>
             </div>
         </header>
@@ -1158,6 +1201,44 @@
                 </div>
             </section>
 
+            <!-- ========== USERS PAGE ========== -->
+            <section class="page" id="page-users">
+                <div class="page-toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="userSearch" placeholder="Search user / ID...">
+                        </div>
+                    </div>
+                    <div class="toolbar-right">
+                        <button type="button" class="btn btn-primary" id="btnAddUser">
+                            <i class="fas fa-user-plus"></i> নতুন ইউজার
+                        </button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body no-padding">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>আইডি</th>
+                                        <th>নাম</th>
+                                        <th>রোল</th>
+                                        <th>স্ট্যাটাস</th>
+                                        <th>অ্যাকশন</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <p style="margin-top:12px;color:var(--text-muted);font-size:0.85rem">
+                    ডিফল্ট অ্যাডমিন: আইডি <strong>1000</strong>, পাসওয়ার্ড <strong>admin123</strong> · স্যাম্পল: <strong>1020</strong> / <strong>1020</strong> (আঃ রহিম)
+                </p>
+            </section>
+
             <section class="page" id="page-settings">
                 <div class="settings-layout">
                     <div class="card settings-card">
@@ -2041,14 +2122,54 @@
         </div>
     </div>
 
+    <!-- User Modal -->
+    <div class="modal-overlay" id="userModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="userModalTitle">নতুন ইউজার</h2>
+                <button class="modal-close" data-close-modal="userModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="userForm" class="modal-body">
+                <div class="form-group">
+                    <label>ইউজার আইডি <span class="required">*</span></label>
+                    <input type="text" id="userEmployeeId" required placeholder="যেমন: 1020">
+                </div>
+                <div class="form-group">
+                    <label>নাম <span class="required">*</span></label>
+                    <input type="text" id="userName" required placeholder="যেমন: আঃ রহিম">
+                </div>
+                <div class="form-group">
+                    <label>পাসওয়ার্ড</label>
+                    <input type="password" id="userPassword" placeholder="পাসওয়ার্ড">
+                </div>
+                <div class="form-group">
+                    <label>রোল</label>
+                    <select id="userRole">
+                        <option value="staff">Staff</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label><input type="checkbox" id="userActive" checked> সক্রিয়</label>
+                </div>
+                <div id="userFormError" class="form-error" style="display:none"></div>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-close-modal="userModal">Cancel</button>
+                <button type="submit" form="userForm" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="i18n.js?v=20261231"></script>
-    <script src="storage.js?v=20261231"></script>
+    <script src="storage.js?v=20261231d"></script>
+    <script src="users.js?v=20261231d"></script>
     <script src="dashboard.js?v=20261231"></script>
     <script src="categories.js?v=20261231"></script>
     <script src="products.js?v=20261231"></script>
-    <script src="pos.js?v=20261231c"></script>
+    <script src="pos.js?v=20261231d"></script>
     <script src="suppliers.js?v=20261231"></script>
     <script src="purchases.js?v=20261231"></script>
     <script src="customers.js?v=20261231"></script>
@@ -2062,6 +2183,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <script src="firebase-sync.js?v=20261231"></script>
-    <script src="app.js?v=20261231"></script>
+    <script src="app.js?v=20261231d"></script>
 </body>
 </html>

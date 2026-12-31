@@ -6,6 +6,12 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize storage
     Storage.initStorage();
 
+    // Auth / Login gate
+    if (window.Auth) {
+        Auth.initLoginUI();
+        Auth.requireAuth();
+    }
+
     // Firebase (if configured)
     if (window.FirebaseSync) {
         FirebaseSync.init().then(ok => {
@@ -44,11 +50,14 @@ document.addEventListener('DOMContentLoaded', function() {
     if (window.DueCollection) DueCollection.init();
     if (window.Expenses) Expenses.init();
     if (window.Settings) Settings.init();
+    if (window.UsersUI) UsersUI.init();
     if (window.Orders) Orders.init();
     if (window.Stock) Stock.init();
     if (window.Reports) Reports.init();
     if (window.RawMaterials) RawMaterials.init();
     if (window.Production) Production.init();
+
+    if (window.Auth) Auth.updateHeaderUser();
 
     // Apply bakery name to sidebar + notifications
     applyBranding();
@@ -223,6 +232,7 @@ function setupNavigation() {
         purchases: { title: 'purchases', subtitle: null },
         customers: { title: 'customers', subtitle: null },
         'due-collection': { title: 'dueCollection', subtitle: 'dueCollectionSubtitle' },
+        users: { title: 'users', subtitle: null },
         suppliers: { title: 'suppliers', subtitle: null },
         production: { title: 'production', subtitle: null },
         'raw-materials': { title: 'rawMaterials', subtitle: null },
@@ -284,6 +294,8 @@ function setupNavigation() {
             if (window.Customers) Customers.render();
         } else if (pageId === 'due-collection') {
             if (window.DueCollection) DueCollection.render();
+        } else if (pageId === 'users') {
+            if (window.UsersUI) UsersUI.render();
         } else if (pageId === 'suppliers') {
             if (window.Suppliers) Suppliers.render();
         } else if (pageId === 'purchases') {
