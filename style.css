@@ -420,6 +420,25 @@ input, select, textarea {
     display: flex;
     align-items: center;
     gap: 16px;
+    flex: 1 1 0;
+    min-width: 0;
+    z-index: 1;
+}
+
+/* Search dead-center of header / main area */
+.header-center {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.header-center .header-search {
+    pointer-events: auto;
 }
 
 .menu-toggle {
@@ -452,6 +471,10 @@ input, select, textarea {
     display: flex;
     align-items: center;
     gap: 12px;
+    flex: 1 1 0;
+    justify-content: flex-end;
+    min-width: 0;
+    z-index: 1;
 }
 
 .header-search {
@@ -468,7 +491,8 @@ input, select, textarea {
 }
 
 .header-search input {
-    width: 220px;
+    width: min(320px, 42vw);
+    min-width: 180px;
     padding: 9px 12px 9px 36px;
     border: 1px solid var(--border);
     border-radius: 24px;
