@@ -72,9 +72,13 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
+    // Notifications click + live refresh
+    setupNotifications();
+    updateNotifications();
+
     // Update date & notifications periodically
     setInterval(updateCurrentDate, 60000);
-    setInterval(updateNotifications, 30000);
+    setInterval(updateNotifications, 15000);
 });
 
 function applyBranding() {
@@ -87,19 +91,138 @@ function applyBranding() {
     document.title = (s.bakeryName || 'Bakery') + ' — Management System';
 }
 
-function updateNotifications() {
-    const badge = document.getElementById('notificationBadge');
-    if (!badge) return;
+function getLiveNotifications() {
+    const items = [];
     const products = Storage.getArray(Storage.KEYS.PRODUCTS);
-    const low = products.filter(p => {
+    products.forEach(p => {
         const stock = Number(p.currentStock) || 0;
         const min = Number(p.minStock) || 0;
-        return stock <= min;
-    }).length;
-    const pending = Storage.getArray(Storage.KEYS.ORDERS).filter(o => o.status === 'pending').length;
-    const total = low + pending;
-    badge.textContent = total > 99 ? '99+' : total;
-    badge.style.display = total > 0 ? 'flex' : 'none';
+        if (stock <= min) {
+            items.push({
+                type: 'warning',
+                icon: 'fa-box-open',
+                title: 'কম স্টক',
+                text: `${p.name || 'পণ্য'}: ${stock} (মিন ${min})`,
+                page: 'stock'
+            });
+        }
+    });
+
+    const customers = Storage.getArray(Storage.KEYS.CUSTOMERS) || [];
+    const dueCustomers = customers.filter(c => (Number(c.due) || 0) > 0);
+    const walkInDue = (Storage.getArray(Storage.KEYS.SALES) || [])
+        .filter(s => !s.customerId && (Number(s.dueAmount) || 0) > 0);
+    const totalDue = dueCustomers.reduce((s, c) => s + (Number(c.due) || 0), 0)
+        + walkInDue.reduce((s, x) => s + (Number(x.dueAmount) || 0), 0);
+    if (totalDue > 0) {
+        items.push({
+            type: 'danger',
+            icon: 'fa-hand-holding-usd',
+            title: 'কাস্টমার ডিউ',
+            text: `${Storage.formatCurrency(totalDue)} · ${dueCustomers.length + (walkInDue.length ? 1 : 0)} এন্ট্রি`,
+            page: 'due-collection'
+        });
+    }
+
+    const pending = (Storage.getArray(Storage.KEYS.ORDERS) || []).filter(o => o.status === 'pending');
+    if (pending.length) {
+        items.push({
+            type: 'info',
+            icon: 'fa-clipboard-list',
+            title: 'পেন্ডিং অর্ডার',
+            text: `${pending.length} টি অর্ডার অপেক্ষমাণ`,
+            page: 'orders'
+        });
+    }
+
+    // Today's sales count
+    const today = Storage.getToday ? Storage.getToday() : new Date().toISOString().slice(0, 10);
+    const todaySales = (Storage.getArray(Storage.KEYS.SALES) || []).filter(s => (s.date || '').startsWith(today));
+    if (todaySales.length) {
+        const sum = todaySales.reduce((a, s) => a + (Number(s.grandTotal) || 0), 0);
+        items.push({
+            type: 'success',
+            icon: 'fa-cash-register',
+            title: 'আজকের বিক্রয়',
+            text: `${todaySales.length} মেমো · ${Storage.formatCurrency(sum)}`,
+            page: 'reports'
+        });
+    }
+
+    return items;
+}
+
+function updateNotifications() {
+    const badge = document.getElementById('notificationBadge');
+    const list = document.getElementById('notificationList');
+    const items = getLiveNotifications();
+    const total = items.filter(i => i.type === 'warning' || i.type === 'danger' || i.type === 'info').length
+        || items.length;
+
+    if (badge) {
+        const alertCount = items.filter(i => i.type !== 'success').length;
+        badge.textContent = alertCount > 99 ? '99+' : String(alertCount);
+        badge.style.display = alertCount > 0 ? 'flex' : 'none';
+        badge.setAttribute('data-count', String(alertCount));
+    }
+
+    if (list) {
+        if (!items.length) {
+            list.innerHTML = '<p class="notif-empty">কোনো নোটিফিকেশন নেই</p>';
+        } else {
+            list.innerHTML = items.map(it => `
+                <button type="button" class="notif-item notif-${it.type}" data-page="${it.page || ''}">
+                    <i class="fas ${it.icon}"></i>
+                    <span>
+                        <strong>${it.title}</strong>
+                        <small>${it.text}</small>
+                    </span>
+                </button>
+            `).join('');
+            list.querySelectorAll('.notif-item[data-page]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const page = btn.getAttribute('data-page');
+                    closeNotificationPanel();
+                    if (page && window.App) App.navigateTo(page);
+                });
+            });
+        }
+    }
+}
+
+function closeNotificationPanel() {
+    const panel = document.getElementById('notificationPanel');
+    if (panel) {
+        panel.hidden = true;
+        panel.classList.remove('open');
+    }
+}
+
+function setupNotifications() {
+    const btn = document.getElementById('notificationBtn');
+    const panel = document.getElementById('notificationPanel');
+    if (!btn || !panel) return;
+
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        updateNotifications();
+        const open = !panel.hidden;
+        if (open) {
+            closeNotificationPanel();
+        } else {
+            panel.hidden = false;
+            panel.classList.add('open');
+        }
+    });
+
+    document.getElementById('btnNotifRefresh')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        updateNotifications();
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.notification-wrap')) closeNotificationPanel();
+    });
 }
 
 window.applyBranding = applyBranding;
@@ -388,23 +511,29 @@ window.updateCurrentDate = function updateCurrentDate() {
     if (!el) return;
 
     const now = new Date();
-    const lang = i18n.getCurrentLang();
+    const lang = (window.i18n ? i18n.getCurrentLang() : 'bn');
 
+    // Full date + time so it is not cut off
     if (lang === 'bn') {
-        el.textContent = now.toLocaleDateString('bn-BD', {
-            weekday: 'short',
+        el.textContent = now.toLocaleString('bn-BD', {
+            weekday: 'long',
             day: 'numeric',
-            month: 'short',
-            year: 'numeric'
+            month: 'long',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
         });
     } else {
-        el.textContent = now.toLocaleDateString('en-GB', {
-            weekday: 'short',
+        el.textContent = now.toLocaleString('en-GB', {
+            weekday: 'long',
             day: 'numeric',
-            month: 'short',
-            year: 'numeric'
+            month: 'long',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
         });
     }
+    el.title = el.textContent;
 }
 
 // Expose navigate for other modules
