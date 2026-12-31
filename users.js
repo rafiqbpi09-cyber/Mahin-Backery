@@ -180,16 +180,45 @@ const Auth = {
 
 const UsersUI = {
     editingId: null,
+    _bound: false,
 
     init() {
-        document.getElementById('btnAddUser')?.addEventListener('click', () => this.openModal());
+        if (this._bound) return;
+        this._bound = true;
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('#btnAddUser')) {
+                e.preventDefault();
+                this.openModal();
+                return;
+            }
+            if (e.target.closest('[data-close-modal="userModal"]')) {
+                e.preventDefault();
+                this.closeModal();
+            }
+        });
         document.getElementById('userForm')?.addEventListener('submit', (e) => this.save(e));
         document.getElementById('userSearch')?.addEventListener('input', () => this.render());
+        document.getElementById('userModal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'userModal') this.closeModal();
+        });
+    },
+
+    closeModal() {
+        const modal = document.getElementById('userModal');
+        if (!modal) return;
+        modal.classList.remove('active');
+        modal.style.display = '';
+        modal.style.opacity = '';
+        modal.style.visibility = '';
     },
 
     render() {
+        this.init();
         const tbody = document.getElementById('usersTableBody');
         if (!tbody) return;
+        const esc = (typeof escapeHtml === 'function')
+            ? escapeHtml
+            : (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const q = (document.getElementById('userSearch')?.value || '').toLowerCase().trim();
         let users = Auth.getUsers();
         if (q) {
@@ -199,20 +228,18 @@ const UsersUI = {
             );
         }
         if (!users.length) {
-            tbody.innerHTML = `<tr class="empty-row"><td colspan="6" class="empty-state"><p>কোনো ইউজার নেই</p></td></tr>`;
+            tbody.innerHTML = `<tr class="empty-row"><td colspan="5" class="empty-state"><p>কোনো ইউজার নেই</p></td></tr>`;
             return;
         }
         tbody.innerHTML = users.map(u => `
             <tr>
-                <td><strong>${escapeHtml(u.employeeId || '')}</strong></td>
-                <td>${escapeHtml(u.name || '')}</td>
+                <td><strong>${esc(u.employeeId || '')}</strong></td>
+                <td>${esc(u.name || '')}</td>
                 <td>${u.role === 'admin' ? 'Admin' : 'Staff'}</td>
                 <td>${u.active === false ? '<span style="color:var(--danger)">নিষ্ক্রিয়</span>' : '<span style="color:var(--success)">সক্রিয়</span>'}</td>
                 <td style="white-space:nowrap">
                     <button type="button" class="btn btn-sm btn-secondary" onclick="UsersUI.openModal('${u.id}')"><i class="fas fa-edit"></i></button>
-                    <button type="button" class="btn btn-sm btn-secondary" onclick="UsersUI.toggleActive('${u.id}')" title="Active/Inactive">
-                        <i class="fas fa-power-off"></i>
-                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="UsersUI.toggleActive('${u.id}')"><i class="fas fa-power-off"></i></button>
                     ${u.employeeId === '1000' ? '' : `<button type="button" class="btn btn-sm btn-danger" onclick="UsersUI.remove('${u.id}')"><i class="fas fa-trash"></i></button>`}
                 </td>
             </tr>
@@ -220,20 +247,41 @@ const UsersUI = {
     },
 
     openModal(id) {
+        this.init();
+        if (id && typeof id === 'object') id = null;
         this.editingId = id || null;
         const modal = document.getElementById('userModal');
+        if (!modal) {
+            alert('ইউজার মডাল পাওয়া যায়নি। Ctrl+Shift+R করে রিফ্রেশ করুন।');
+            return;
+        }
         const title = document.getElementById('userModalTitle');
         const u = id ? Auth.getUsers().find(x => x.id === id) : null;
         if (title) title.textContent = u ? 'ইউজার সম্পাদনা' : 'নতুন ইউজার';
-        document.getElementById('userEmployeeId').value = u ? u.employeeId : '';
-        document.getElementById('userEmployeeId').readOnly = !!u;
-        document.getElementById('userName').value = u ? u.name : '';
-        document.getElementById('userPassword').value = '';
-        document.getElementById('userPassword').placeholder = u ? 'খালি রাখলে আগের পাসওয়ার্ড থাকবে' : 'পাসওয়ার্ড';
-        document.getElementById('userRole').value = u ? (u.role || 'staff') : 'staff';
-        document.getElementById('userActive').checked = u ? u.active !== false : true;
-        document.getElementById('userFormError').style.display = 'none';
-        modal?.classList.add('active');
+
+        const emp = document.getElementById('userEmployeeId');
+        const nameEl = document.getElementById('userName');
+        const pw = document.getElementById('userPassword');
+        const role = document.getElementById('userRole');
+        const active = document.getElementById('userActive');
+        const err = document.getElementById('userFormError');
+
+        if (emp) { emp.value = u ? (u.employeeId || '') : ''; emp.readOnly = !!u; }
+        if (nameEl) nameEl.value = u ? (u.name || '') : '';
+        if (pw) {
+            pw.value = '';
+            pw.placeholder = u ? 'খালি রাখলে আগের পাসওয়ার্ড থাকবে' : 'পাসওয়ার্ড';
+        }
+        if (role) role.value = u ? (u.role || 'staff') : 'staff';
+        if (active) active.checked = u ? u.active !== false : true;
+        if (err) { err.style.display = 'none'; err.textContent = ''; }
+
+        modal.classList.add('active');
+        modal.style.display = 'flex';
+        modal.style.opacity = '1';
+        modal.style.visibility = 'visible';
+        modal.style.zIndex = '100000';
+        setTimeout(() => { try { (u ? nameEl : emp)?.focus(); } catch (e) {} }, 30);
     },
 
     save(e) {
@@ -278,9 +326,10 @@ const UsersUI = {
             });
         }
         Storage.saveData(Storage.KEYS.USERS, users);
-        document.getElementById('userModal')?.classList.remove('active');
+        this.closeModal();
         this.render();
-        showToast('ইউজার সেভ হয়েছে', 'success');
+        if (typeof showToast === 'function') showToast('ইউজার সেভ হয়েছে', 'success');
+        else alert('ইউজার সেভ হয়েছে');
     },
 
     toggleActive(id) {
