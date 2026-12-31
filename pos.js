@@ -380,15 +380,83 @@ const POS = {
         });
     },
 
+    /**
+     * Payment security validation — returns { ok, msg, focusId, method, payRef }
+     * ALWAYS required for every memo (Cash name / bKash Trx / etc.)
+     */
+    validatePaymentSecurity() {
+        const langBn = (window.i18n ? i18n.getCurrentLang() : 'bn') === 'bn';
+        const activePayBtn = document.querySelector('#posPaymentMethods .pay-method.active');
+        if (activePayBtn && activePayBtn.dataset.method) {
+            this.paymentMethod = activePayBtn.dataset.method;
+        }
+        const m = this.paymentMethod || 'Cash';
+        this.showPayRefFields(m);
+        const payRef = this.collectPaymentRef();
+
+        let msg = '';
+        let focusId = '';
+        if (m === 'Cash' && !(payRef.receivedBy || '').trim()) {
+            msg = langBn
+                ? 'ক্যাশ গ্রহণকারীর নাম লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                : 'Enter cash receiver name. Memo blocked.';
+            focusId = 'posRefCashBy';
+        } else if (m === 'bKash' && !(payRef.trxId || '').trim()) {
+            msg = langBn
+                ? 'bKash ট্রানজেকশন নম্বর (TrxID) লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                : 'Enter bKash TrxID. Memo blocked.';
+            focusId = 'posRefBkashTrx';
+        } else if (m === 'Nagad' && !(payRef.trxId || '').trim()) {
+            msg = langBn
+                ? 'Nagad ট্রানজেকশন নম্বর লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                : 'Enter Nagad TrxID. Memo blocked.';
+            focusId = 'posRefNagadTrx';
+        } else if (m === 'Card' && (!(payRef.cardLast4 || '').trim() || !(payRef.authCode || '').trim())) {
+            msg = langBn
+                ? 'কার্ডের শেষ ৪ ডিজিট ও অ্যাপ্রুভাল কোড লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                : 'Enter card last 4 digits and approval code. Memo blocked.';
+            focusId = !(payRef.cardLast4 || '').trim() ? 'posRefCardLast4' : 'posRefCardAuth';
+        } else if (m === 'Other' && !(payRef.otherRef || '').trim()) {
+            msg = langBn
+                ? 'অন্যান্য পেমেন্টের রেফারেন্স/তথ্য লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                : 'Enter Other payment reference. Memo blocked.';
+            focusId = 'posRefOther';
+        }
+
+        return { ok: !msg, msg, focusId, method: m, payRef };
+    },
+
     completeSale() {
         if (this.cart.length === 0) {
             showToast(window.i18n?.getCurrentLang() === 'bn' ? 'কার্টে কোনো পণ্য নেই' : 'Cart is empty', 'warning');
             return;
         }
 
+        // ——— 1) Payment security FIRST (always blocks if empty) ———
+        const sec = this.validatePaymentSecurity();
+        if (!sec.ok) {
+            if (typeof showToast === 'function') showToast(sec.msg, 'error');
+            try { alert(sec.msg); } catch (e) { /* ignore */ }
+            const el = document.getElementById(sec.focusId);
+            if (el) {
+                try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e2) {}
+                el.focus();
+                el.classList.add('ref-required-flash');
+                setTimeout(() => el.classList.remove('ref-required-flash'), 2000);
+            }
+            return; // HARD BLOCK — no memo
+        }
+        const payRef = sec.payRef;
+        this.paymentMethod = sec.method;
+
         let totals = this.updateTotals();
 
-        // paid = 0 means credit / full due — do not auto-fill paid amount
+        // Re-read paid from DOM
+        let paidNow = parseFloat(document.getElementById('posPaid')?.value);
+        if (isNaN(paidNow) || paidNow < 0) paidNow = 0;
+        totals.paid = paidNow;
+        totals.due = Math.max(0, (totals.grand || 0) - paidNow);
+        totals.change = Math.max(0, paidNow - (totals.grand || 0));
 
         // Validate stock again
         for (const item of this.cart) {
@@ -416,67 +484,6 @@ const POS = {
             const customers = Storage.getArray(Storage.KEYS.CUSTOMERS);
             const cust = customers.find(c => c.id === customerId);
             if (cust) customerName = cust.name;
-        }
-
-        // Sync payment method from active button (more reliable)
-        const activePayBtn = document.querySelector('#posPaymentMethods .pay-method.active');
-        if (activePayBtn && activePayBtn.dataset.method) {
-            this.paymentMethod = activePayBtn.dataset.method;
-        }
-        // Re-read paid from DOM
-        let paidNow = parseFloat(document.getElementById('posPaid')?.value);
-        if (isNaN(paidNow) || paidNow < 0) paidNow = 0;
-        totals.paid = paidNow;
-        totals.due = Math.max(0, (totals.grand || 0) - paidNow);
-        totals.change = Math.max(0, paidNow - (totals.grand || 0));
-
-        const payRef = this.collectPaymentRef();
-        const m = this.paymentMethod || 'Cash';
-
-        // ALWAYS require security fields when any money is received (paid > 0)
-        // Also require when sale is fully paid (due === 0 and grand > 0)
-        const needsPayDoc = paidNow > 0 || ((totals.grand || 0) > 0 && totals.due <= 0);
-        if (needsPayDoc) {
-            let refMsg = '';
-            let focusId = '';
-            if (m === 'Cash' && !payRef.receivedBy) {
-                refMsg = langSale === 'bn'
-                    ? 'ক্যাশ গ্রহণকারীর নাম লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                    : 'Enter cash receiver name. Memo cannot be created without it.';
-                focusId = 'posRefCashBy';
-            } else if (m === 'bKash' && !payRef.trxId) {
-                refMsg = langSale === 'bn'
-                    ? 'bKash ট্রানজেকশন নম্বর (TrxID) লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                    : 'Enter bKash TrxID. Memo cannot be created without it.';
-                focusId = 'posRefBkashTrx';
-            } else if (m === 'Nagad' && !payRef.trxId) {
-                refMsg = langSale === 'bn'
-                    ? 'Nagad ট্রানজেকশন নম্বর লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                    : 'Enter Nagad TrxID. Memo cannot be created without it.';
-                focusId = 'posRefNagadTrx';
-            } else if (m === 'Card' && (!payRef.cardLast4 || !payRef.authCode)) {
-                refMsg = langSale === 'bn'
-                    ? 'কার্ডের শেষ ৪ ডিজিট ও অ্যাপ্রুভাল কোড লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                    : 'Enter card last 4 digits and approval code.';
-                focusId = !payRef.cardLast4 ? 'posRefCardLast4' : 'posRefCardAuth';
-            } else if ((m === 'Other' || !['Cash', 'bKash', 'Nagad', 'Card'].includes(m)) && !payRef.otherRef) {
-                refMsg = langSale === 'bn'
-                    ? 'অন্যান্য পেমেন্টের রেফারেন্স/তথ্য লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                    : 'Enter Other payment reference. Memo cannot be created without it.';
-                focusId = 'posRefOther';
-            }
-            if (refMsg) {
-                if (typeof showToast === 'function') showToast(refMsg, 'error');
-                alert(refMsg);
-                this.showPayRefFields(m);
-                const el = document.getElementById(focusId);
-                if (el) {
-                    el.focus();
-                    el.classList.add('ref-required-flash');
-                    setTimeout(() => el.classList.remove('ref-required-flash'), 1800);
-                }
-                return; // BLOCK memo
-            }
         }
 
         const invoiceNo = this.generateInvoiceNo();

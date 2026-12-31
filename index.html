@@ -15,8 +15,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <!-- Styles -->
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="responsive.css">
+    <link rel="stylesheet" href="style.css?v=20261231">
+    <link rel="stylesheet" href="responsive.css?v=20261231">
 </head>
 <body>
     <!-- Sidebar Overlay (Mobile) -->
@@ -507,30 +507,30 @@
                                 </div>
                                 <div class="pos-pay-ref" id="posPayRefBox">
                                     <div class="pos-pay-ref-fields" data-for="Cash">
-                                        <label>ক্যাশ গ্রহণকারী</label>
-                                        <input type="text" id="posRefCashBy" placeholder="টাকা যার কাছে দিয়েছে (নাম)">
+                                        <label>ক্যাশ গ্রহণকারী <span class="required">*</span></label>
+                                        <input type="text" id="posRefCashBy" placeholder="টাকা যার কাছে দিয়েছে (নাম)" autocomplete="off">
                                     </div>
                                     <div class="pos-pay-ref-fields" data-for="bKash" hidden>
                                         <label>bKash নম্বর</label>
-                                        <input type="text" id="posRefBkashNo" placeholder="01XXXXXXXXX">
-                                        <label>TrxID</label>
-                                        <input type="text" id="posRefBkashTrx" placeholder="ট্রানজেকশন আইডি">
+                                        <input type="text" id="posRefBkashNo" placeholder="01XXXXXXXXX" autocomplete="off">
+                                        <label>TrxID <span class="required">*</span></label>
+                                        <input type="text" id="posRefBkashTrx" placeholder="ট্রানজেকশন আইডি" autocomplete="off">
                                     </div>
                                     <div class="pos-pay-ref-fields" data-for="Nagad" hidden>
                                         <label>Nagad নম্বর</label>
-                                        <input type="text" id="posRefNagadNo" placeholder="01XXXXXXXXX">
-                                        <label>TrxID</label>
-                                        <input type="text" id="posRefNagadTrx" placeholder="ট্রানজেকশন আইডি">
+                                        <input type="text" id="posRefNagadNo" placeholder="01XXXXXXXXX" autocomplete="off">
+                                        <label>TrxID <span class="required">*</span></label>
+                                        <input type="text" id="posRefNagadTrx" placeholder="ট্রানজেকশন আইডি" autocomplete="off">
                                     </div>
                                     <div class="pos-pay-ref-fields" data-for="Card" hidden>
-                                        <label>কার্ড শেষ ৪ ডিজিট</label>
-                                        <input type="text" id="posRefCardLast4" placeholder="XXXX" maxlength="4">
-                                        <label>অ্যাপ্রুভাল কোড</label>
-                                        <input type="text" id="posRefCardAuth" placeholder="Auth / Approval">
+                                        <label>কার্ড শেষ ৪ ডিজিট <span class="required">*</span></label>
+                                        <input type="text" id="posRefCardLast4" placeholder="XXXX" maxlength="4" autocomplete="off">
+                                        <label>অ্যাপ্রুভাল কোড <span class="required">*</span></label>
+                                        <input type="text" id="posRefCardAuth" placeholder="Auth / Approval" autocomplete="off">
                                     </div>
                                     <div class="pos-pay-ref-fields" data-for="Other" hidden>
-                                        <label>রেফারেন্স / নোট</label>
-                                        <input type="text" id="posRefOther" placeholder="ব্যাংক, চেক নং ইত্যাদি">
+                                        <label>রেফারেন্স / নোট <span class="required">*</span></label>
+                                        <input type="text" id="posRefOther" placeholder="ব্যাংক, চেক নং ইত্যাদি" autocomplete="off">
                                     </div>
                                 </div>
                             </div>
@@ -2043,25 +2043,25 @@
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="i18n.js"></script>
-    <script src="storage.js"></script>
-    <script src="dashboard.js"></script>
-    <script src="categories.js"></script>
-    <script src="products.js"></script>
-    <script src="pos.js"></script>
-    <script src="suppliers.js"></script>
-    <script src="purchases.js"></script>
-    <script src="customers.js"></script>
-    <script src="expenses.js"></script>
-    <script src="settings.js"></script>
-    <script src="reports.js"></script>
-    <script src="raw-materials.js"></script>
-    <script src="production.js"></script>
-    <script src="stock.js"></script>
-    <script src="orders.js"></script>
+    <script src="i18n.js?v=20261231"></script>
+    <script src="storage.js?v=20261231"></script>
+    <script src="dashboard.js?v=20261231"></script>
+    <script src="categories.js?v=20261231"></script>
+    <script src="products.js?v=20261231"></script>
+    <script src="pos.js?v=20261231b"></script>
+    <script src="suppliers.js?v=20261231"></script>
+    <script src="purchases.js?v=20261231"></script>
+    <script src="customers.js?v=20261231"></script>
+    <script src="expenses.js?v=20261231"></script>
+    <script src="settings.js?v=20261231"></script>
+    <script src="reports.js?v=20261231"></script>
+    <script src="raw-materials.js?v=20261231"></script>
+    <script src="production.js?v=20261231"></script>
+    <script src="stock.js?v=20261231"></script>
+    <script src="orders.js?v=20261231"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-    <script src="firebase-sync.js"></script>
-    <script src="app.js"></script>
+    <script src="firebase-sync.js?v=20261231"></script>
+    <script src="app.js?v=20261231"></script>
 </body>
 </html>
