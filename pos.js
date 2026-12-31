@@ -381,8 +381,9 @@ const POS = {
     },
 
     /**
-     * Payment security validation — returns { ok, msg, focusId, method, payRef }
-     * ALWAYS required for every memo (Cash name / bKash Trx / etc.)
+     * Payment security validation — only when Paid Amount > 0
+     * Paid = 0 → memo allowed without ref (full due / credit)
+     * Paid > 0 → Cash name / bKash Trx / etc. required
      */
     validatePaymentSecurity() {
         const langBn = (window.i18n ? i18n.getCurrentLang() : 'bn') === 'bn';
@@ -394,36 +395,44 @@ const POS = {
         this.showPayRefFields(m);
         const payRef = this.collectPaymentRef();
 
+        let paidNow = parseFloat(document.getElementById('posPaid')?.value);
+        if (isNaN(paidNow) || paidNow < 0) paidNow = 0;
+
+        // Paid = 0 → no payment doc required
+        if (paidNow <= 0) {
+            return { ok: true, msg: '', focusId: '', method: m, payRef, paid: 0 };
+        }
+
         let msg = '';
         let focusId = '';
         if (m === 'Cash' && !(payRef.receivedBy || '').trim()) {
             msg = langBn
-                ? 'ক্যাশ গ্রহণকারীর নাম লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                : 'Enter cash receiver name. Memo blocked.';
+                ? 'পরিশোধ আছে — ক্যাশ গ্রহণকারীর নাম লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                : 'Payment entered — enter cash receiver name. Memo blocked.';
             focusId = 'posRefCashBy';
         } else if (m === 'bKash' && !(payRef.trxId || '').trim()) {
             msg = langBn
-                ? 'bKash ট্রানজেকশন নম্বর (TrxID) লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                : 'Enter bKash TrxID. Memo blocked.';
+                ? 'পরিশোধ আছে — bKash TrxID লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                : 'Payment entered — enter bKash TrxID. Memo blocked.';
             focusId = 'posRefBkashTrx';
         } else if (m === 'Nagad' && !(payRef.trxId || '').trim()) {
             msg = langBn
-                ? 'Nagad ট্রানজেকশন নম্বর লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                : 'Enter Nagad TrxID. Memo blocked.';
+                ? 'পরিশোধ আছে — Nagad ট্রানজেকশন নম্বর লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                : 'Payment entered — enter Nagad TrxID. Memo blocked.';
             focusId = 'posRefNagadTrx';
         } else if (m === 'Card' && (!(payRef.cardLast4 || '').trim() || !(payRef.authCode || '').trim())) {
             msg = langBn
-                ? 'কার্ডের শেষ ৪ ডিজিট ও অ্যাপ্রুভাল কোড লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                : 'Enter card last 4 digits and approval code. Memo blocked.';
+                ? 'পরিশোধ আছে — কার্ড শেষ ৪ ডিজিট ও অ্যাপ্রুভাল কোড লিখুন।'
+                : 'Payment entered — enter card last 4 and approval code.';
             focusId = !(payRef.cardLast4 || '').trim() ? 'posRefCardLast4' : 'posRefCardAuth';
         } else if (m === 'Other' && !(payRef.otherRef || '').trim()) {
             msg = langBn
-                ? 'অন্যান্য পেমেন্টের রেফারেন্স/তথ্য লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                : 'Enter Other payment reference. Memo blocked.';
+                ? 'পরিশোধ আছে — রেফারেন্স/তথ্য লিখুন। ছাড়া মেমো তৈরি হবে না।'
+                : 'Payment entered — enter reference. Memo blocked.';
             focusId = 'posRefOther';
         }
 
-        return { ok: !msg, msg, focusId, method: m, payRef };
+        return { ok: !msg, msg, focusId, method: m, payRef, paid: paidNow };
     },
 
     completeSale() {
@@ -432,7 +441,7 @@ const POS = {
             return;
         }
 
-        // ——— 1) Payment security FIRST (always blocks if empty) ———
+        // ——— Payment security: only if Paid > 0 ———
         const sec = this.validatePaymentSecurity();
         if (!sec.ok) {
             if (typeof showToast === 'function') showToast(sec.msg, 'error');
@@ -451,8 +460,7 @@ const POS = {
 
         let totals = this.updateTotals();
 
-        // Re-read paid from DOM
-        let paidNow = parseFloat(document.getElementById('posPaid')?.value);
+        let paidNow = typeof sec.paid === 'number' ? sec.paid : parseFloat(document.getElementById('posPaid')?.value);
         if (isNaN(paidNow) || paidNow < 0) paidNow = 0;
         totals.paid = paidNow;
         totals.due = Math.max(0, (totals.grand || 0) - paidNow);
