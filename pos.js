@@ -381,9 +381,9 @@ const POS = {
     },
 
     /**
-     * Payment security validation — only when Paid Amount > 0
-     * Paid = 0 → memo allowed without ref (full due / credit)
-     * Paid > 0 → Cash name / bKash Trx / etc. required
+     * Rule:
+     * - পরিশোধ 0 → মেমো OK (ডিউ)
+     * - পরিশোধ > 0 → ক্যাশ গ্রহণকারী নাম / bKash Trx / ইত্যাদি বাধ্যতামূলক, নাহলে মেমো আটকে
      */
     validatePaymentSecurity() {
         const langBn = (window.i18n ? i18n.getCurrentLang() : 'bn') === 'bn';
@@ -393,46 +393,69 @@ const POS = {
         }
         const m = this.paymentMethod || 'Cash';
         this.showPayRefFields(m);
+
+        // Always re-read paid from DOM
+        const paidEl = document.getElementById('posPaid');
+        let paidNow = paidEl ? parseFloat(String(paidEl.value).replace(/,/g, '')) : 0;
+        if (isNaN(paidNow) || paidNow < 0) paidNow = 0;
+        paidNow = Math.round(paidNow * 100) / 100;
+
         const payRef = this.collectPaymentRef();
 
-        let paidNow = parseFloat(document.getElementById('posPaid')?.value);
-        if (isNaN(paidNow) || paidNow < 0) paidNow = 0;
-
-        // Paid = 0 → no payment doc required
+        // Paid = 0 → allow memo (full due)
         if (paidNow <= 0) {
             return { ok: true, msg: '', focusId: '', method: m, payRef, paid: 0 };
         }
 
+        // Paid > 0 → require security fields
         let msg = '';
         let focusId = '';
-        if (m === 'Cash' && !(payRef.receivedBy || '').trim()) {
-            msg = langBn
-                ? 'পরিশোধ আছে — ক্যাশ গ্রহণকারীর নাম লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                : 'Payment entered — enter cash receiver name. Memo blocked.';
-            focusId = 'posRefCashBy';
-        } else if (m === 'bKash' && !(payRef.trxId || '').trim()) {
-            msg = langBn
-                ? 'পরিশোধ আছে — bKash TrxID লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                : 'Payment entered — enter bKash TrxID. Memo blocked.';
-            focusId = 'posRefBkashTrx';
-        } else if (m === 'Nagad' && !(payRef.trxId || '').trim()) {
-            msg = langBn
-                ? 'পরিশোধ আছে — Nagad ট্রানজেকশন নম্বর লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                : 'Payment entered — enter Nagad TrxID. Memo blocked.';
-            focusId = 'posRefNagadTrx';
-        } else if (m === 'Card' && (!(payRef.cardLast4 || '').trim() || !(payRef.authCode || '').trim())) {
-            msg = langBn
-                ? 'পরিশোধ আছে — কার্ড শেষ ৪ ডিজিট ও অ্যাপ্রুভাল কোড লিখুন।'
-                : 'Payment entered — enter card last 4 and approval code.';
-            focusId = !(payRef.cardLast4 || '').trim() ? 'posRefCardLast4' : 'posRefCardAuth';
-        } else if (m === 'Other' && !(payRef.otherRef || '').trim()) {
-            msg = langBn
-                ? 'পরিশোধ আছে — রেফারেন্স/তথ্য লিখুন। ছাড়া মেমো তৈরি হবে না।'
-                : 'Payment entered — enter reference. Memo blocked.';
-            focusId = 'posRefOther';
+        if (m === 'Cash') {
+            const name = (document.getElementById('posRefCashBy')?.value || payRef.receivedBy || '').trim();
+            if (!name) {
+                msg = langBn
+                    ? 'পরিশোধ টাকা আছে — ক্যাশ গ্রহণকারীর নাম লিখুন। নাম ছাড়া মেমো তৈরি হবে না।'
+                    : 'Paid amount > 0 — enter cash receiver name. Memo blocked.';
+                focusId = 'posRefCashBy';
+            }
+        } else if (m === 'bKash') {
+            const trx = (document.getElementById('posRefBkashTrx')?.value || payRef.trxId || '').trim();
+            if (!trx) {
+                msg = langBn
+                    ? 'পরিশোধ আছে — bKash TrxID লিখুন। ছাড়া মেমো হবে না।'
+                    : 'Paid amount > 0 — enter bKash TrxID. Memo blocked.';
+                focusId = 'posRefBkashTrx';
+            }
+        } else if (m === 'Nagad') {
+            const trx = (document.getElementById('posRefNagadTrx')?.value || payRef.trxId || '').trim();
+            if (!trx) {
+                msg = langBn
+                    ? 'পরিশোধ আছে — Nagad ট্রানজেকশন নম্বর লিখুন। ছাড়া মেমো হবে না।'
+                    : 'Paid amount > 0 — enter Nagad TrxID. Memo blocked.';
+                focusId = 'posRefNagadTrx';
+            }
+        } else if (m === 'Card') {
+            const last4 = (document.getElementById('posRefCardLast4')?.value || '').trim();
+            const auth = (document.getElementById('posRefCardAuth')?.value || '').trim();
+            if (!last4 || !auth) {
+                msg = langBn
+                    ? 'পরিশোধ আছে — কার্ড শেষ ৪ ডিজিট ও অ্যাপ্রুভাল কোড লিখুন।'
+                    : 'Paid amount > 0 — enter card details. Memo blocked.';
+                focusId = !last4 ? 'posRefCardLast4' : 'posRefCardAuth';
+            }
+        } else {
+            const other = (document.getElementById('posRefOther')?.value || '').trim();
+            if (!other) {
+                msg = langBn
+                    ? 'পরিশোধ আছে — রেফারেন্স/তথ্য লিখুন। ছাড়া মেমো হবে না।'
+                    : 'Paid amount > 0 — enter reference. Memo blocked.';
+                focusId = 'posRefOther';
+            }
         }
 
-        return { ok: !msg, msg, focusId, method: m, payRef, paid: paidNow };
+        // Refresh payRef after possible empty check
+        const finalRef = this.collectPaymentRef();
+        return { ok: !msg, msg, focusId, method: m, payRef: finalRef, paid: paidNow };
     },
 
     completeSale() {
@@ -441,19 +464,20 @@ const POS = {
             return;
         }
 
-        // ——— Payment security: only if Paid > 0 ———
+        // HARD RULE: paid > 0 must have receiver/ref — else block memo
         const sec = this.validatePaymentSecurity();
         if (!sec.ok) {
             if (typeof showToast === 'function') showToast(sec.msg, 'error');
             try { alert(sec.msg); } catch (e) { /* ignore */ }
+            this.showPayRefFields(sec.method || 'Cash');
             const el = document.getElementById(sec.focusId);
             if (el) {
                 try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e2) {}
                 el.focus();
                 el.classList.add('ref-required-flash');
-                setTimeout(() => el.classList.remove('ref-required-flash'), 2000);
+                setTimeout(() => el.classList.remove('ref-required-flash'), 2500);
             }
-            return; // HARD BLOCK — no memo
+            return; // STOP — no memo created
         }
         const payRef = sec.payRef;
         this.paymentMethod = sec.method;
