@@ -85,7 +85,7 @@
     }
 
     .header-search {
-        display: none;
+        display: flex !important;
     }
 
     .page-subtitle {
@@ -142,7 +142,8 @@
     }
 
     .lang-toggle {
-        display: none;
+        display: flex !important;
+        visibility: visible !important;
     }
 }
 
@@ -614,10 +615,15 @@
         grid-template-columns: repeat(2, 1fr);
     }
 
-    .header-search,
-    .header-date,
-    .lang-toggle {
+    .header-date {
         display: none !important;
+    }
+    .header-center,
+    .header-center .header-search,
+    .header-center .lang-toggle {
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
     }
 
     /* Show lang in a compact way if needed - already in settings */

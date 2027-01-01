@@ -15,8 +15,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <!-- Styles -->
-    <link rel="stylesheet" href="style.css?v=20261231h">
-    <link rel="stylesheet" href="responsive.css?v=20261231">
+    <link rel="stylesheet" href="style.css?v=20270101a">
+    <link rel="stylesheet" href="responsive.css?v=20270101a">
 </head>
 <body>
     <!-- ========== LOGIN SCREEN ========== -->
@@ -198,21 +198,19 @@
                 </div>
             </div>
 
-            <!-- Search: screen center -->
+            <!-- Search + Language: always visible, screen center -->
             <div class="header-center">
                 <div class="header-search">
                     <i class="fas fa-search"></i>
                     <input type="text" id="globalSearch" placeholder="Search..." data-i18n-placeholder="searchPlaceholder">
                 </div>
+                <div class="lang-toggle" id="headerLangToggle">
+                    <button type="button" class="lang-btn active" data-lang="bn" title="বাংলা">বাং</button>
+                    <button type="button" class="lang-btn" data-lang="en" title="English">EN</button>
+                </div>
             </div>
 
             <div class="header-right">
-                <!-- Language Toggle -->
-                <div class="lang-toggle">
-                    <button class="lang-btn active" data-lang="bn" title="বাংলা">বাং</button>
-                    <button class="lang-btn" data-lang="en" title="English">EN</button>
-                </div>
-
                 <!-- Theme Toggle -->
                 <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
                     <i class="fas fa-moon"></i>
