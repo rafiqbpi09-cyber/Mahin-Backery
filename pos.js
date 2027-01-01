@@ -779,14 +779,12 @@ const POS = {
             </div>
 
             <div class="invoice-paper memo-paper" id="invoicePrintArea" data-print-mode="a4">
-                <div class="memo-top-bar"></div>
                 <div class="invoice-header memo-header">
-                    ${settings.logo ? `<img src="${settings.logo}" alt="Logo" class="memo-logo">` : `<div class="memo-logo-icon"><i class="fas fa-bread-slice"></i></div>`}
                     <h1>${escapeHtml(settings.bakeryName || 'Mahin Foods')}</h1>
-                    <p class="memo-tagline">${escapeHtml(settings.address || '')}</p>
+                    ${settings.address ? `<p class="memo-tagline">${escapeHtml(settings.address)}</p>` : ''}
                     <p class="memo-contact">
-                        ${settings.phone ? `<span><i class="fas fa-phone"></i> ${escapeHtml(settings.phone)}</span>` : ''}
-                        ${settings.email ? `<span><i class="fas fa-envelope"></i> ${escapeHtml(settings.email)}</span>` : ''}
+                        ${settings.phone ? `<span>${escapeHtml(settings.phone)}</span>` : ''}
+                        ${settings.email ? `<span>${escapeHtml(settings.email)}</span>` : ''}
                     </p>
                     <div class="memo-title-badge">${L.memo}</div>
                 </div>
@@ -919,23 +917,21 @@ const POS = {
     background: #fff;
     ${isThermal ? 'width: 80mm; max-width: 80mm; margin: 0 auto; font-size: 11px;' : 'padding: 10mm 12mm;'}
   }
-  .memo-toolbar, .no-print { display: none !important; }
-  .memo-paper, .invoice-paper { border: none !important; padding: ${isThermal ? '3mm' : '0'} !important; box-shadow: none !important; }
-  .memo-top-bar { height: 3px; background: linear-gradient(90deg,#d4a373,#e9c46a,#d4a373); margin-bottom: 10px; }
-  .memo-header, .invoice-header { text-align: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid #d4a373; }
-  .memo-header h1, .invoice-header h1 { font-size: ${isThermal ? '13px' : '1.35rem'}; margin-bottom: 3px; color: #2c1810; }
-  .memo-logo-icon { width: 36px; height: 36px; margin: 0 auto 4px; border-radius: 8px; background: #f5e6d3; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
-  .memo-tagline, .memo-contact { font-size: ${isThermal ? '9px' : '0.82rem'}; color: #555; }
-  .memo-title-badge { display: inline-block; margin-top: 6px; padding: 2px 10px; background: #2c1810; color: #fff; font-size: 0.7rem; font-weight: 700; border-radius: 14px; }
-  .memo-info-grid { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: ${isThermal ? '9px' : '0.85rem'}; }
+  .memo-toolbar, .no-print, .memo-logo, .memo-logo-icon, .memo-top-bar { display: none !important; }
+  .memo-paper, .invoice-paper { border: none !important; padding: ${isThermal ? '2mm' : '0'} !important; box-shadow: none !important; margin: 0 !important; }
+  .memo-header, .invoice-header { text-align: center; margin: 0 0 6px 0 !important; padding: 0 0 6px 0 !important; border-bottom: 1.5px solid #d4a373; }
+  .memo-header h1, .invoice-header h1 { font-size: ${isThermal ? '12px' : '1.15rem'}; margin: 0 0 2px 0 !important; color: #2c1810; line-height: 1.2; }
+  .memo-tagline, .memo-contact { font-size: ${isThermal ? '8px' : '0.75rem'}; color: #555; margin: 0 !important; line-height: 1.25; }
+  .memo-title-badge { display: inline-block; margin-top: 4px !important; padding: 1px 8px; background: #2c1810; color: #fff; font-size: 0.65rem; font-weight: 700; border-radius: 10px; }
+  .memo-info-grid { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0 !important; font-size: ${isThermal ? '8px' : '0.8rem'}; line-height: 1.3; }
   .memo-info-box .lbl { color: #888; margin-right: 4px; }
   .memo-info-box.right { text-align: right; }
-  .memo-status { display: inline-block; margin-top: 2px; padding: 1px 7px; border-radius: 8px; font-size: 0.68rem; font-weight: 700; }
+  .memo-status { display: inline-block; margin-top: 1px; padding: 0 6px; border-radius: 6px; font-size: 0.65rem; font-weight: 700; }
   .memo-status-paid { background: #e6f6ec; color: #1b7a3d; }
   .memo-status-due { background: #fdecea; color: #c0392b; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: ${isThermal ? '9px' : '0.85rem'}; }
-  th { background: #f8f5f0; padding: ${isThermal ? '3px 2px' : '7px'}; text-align: left; border-bottom: 2px solid #e8dfd3; font-size: 0.7rem; text-transform: uppercase; }
-  td { padding: ${isThermal ? '3px 2px' : '7px'}; border-bottom: 1px solid #f0e9df; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 6px 0 !important; font-size: ${isThermal ? '8px' : '0.8rem'}; }
+  th { background: #f8f5f0; padding: ${isThermal ? '2px 3px' : '4px 6px'} !important; text-align: left; border-bottom: 1px solid #e8dfd3; font-size: 0.68rem; text-transform: uppercase; line-height: 1.2; }
+  td { padding: ${isThermal ? '2px 3px' : '3px 6px'} !important; border-bottom: 1px solid #f0e9df; line-height: 1.25; vertical-align: middle; }
   .c { text-align: center; } .r, .text-right { text-align: right; }
   .memo-bottom { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
   .memo-totals, .invoice-totals { margin-left: auto; width: ${isThermal ? '100%' : '230px'}; font-size: ${isThermal ? '10px' : '0.88rem'}; }
