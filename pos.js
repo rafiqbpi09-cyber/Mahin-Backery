@@ -915,36 +915,39 @@ const POS = {
     font-family: 'Hind Siliguri', 'Segoe UI', system-ui, sans-serif;
     color: #1a1a1a;
     background: #fff;
-    ${isThermal ? 'width: 80mm; max-width: 80mm; margin: 0 auto; font-size: 11px;' : 'padding: 10mm 12mm;'}
+    ${isThermal ? 'width: 80mm; max-width: 80mm; margin: 0 auto; font-size: 9px;' : 'padding: 6mm 8mm; font-size: 10px;'}
   }
   .memo-toolbar, .no-print, .memo-logo, .memo-logo-icon, .memo-top-bar { display: none !important; }
-  .memo-paper, .invoice-paper { border: none !important; padding: ${isThermal ? '2mm' : '0'} !important; box-shadow: none !important; margin: 0 !important; }
-  .memo-header, .invoice-header { text-align: center; margin: 0 0 6px 0 !important; padding: 0 0 6px 0 !important; border-bottom: 1.5px solid #d4a373; }
-  .memo-header h1, .invoice-header h1 { font-size: ${isThermal ? '12px' : '1.15rem'}; margin: 0 0 2px 0 !important; color: #2c1810; line-height: 1.2; }
-  .memo-tagline, .memo-contact { font-size: ${isThermal ? '8px' : '0.75rem'}; color: #555; margin: 0 !important; line-height: 1.25; }
-  .memo-title-badge { display: inline-block; margin-top: 4px !important; padding: 1px 8px; background: #2c1810; color: #fff; font-size: 0.65rem; font-weight: 700; border-radius: 10px; }
-  .memo-info-grid { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0 !important; font-size: ${isThermal ? '8px' : '0.8rem'}; line-height: 1.3; }
-  .memo-info-box .lbl { color: #888; margin-right: 4px; }
+  .memo-paper, .invoice-paper { border: none !important; padding: 0 !important; box-shadow: none !important; margin: 0 !important; }
+  .memo-header, .invoice-header { text-align: center; margin: 0 0 4px 0 !important; padding: 0 0 4px 0 !important; border-bottom: 1px solid #d4a373; }
+  .memo-header h1, .invoice-header h1 { font-size: ${isThermal ? '11px' : '13px'}; margin: 0 0 1px 0 !important; color: #2c1810; line-height: 1.15; }
+  .memo-tagline, .memo-contact { font-size: ${isThermal ? '7px' : '9px'}; color: #555; margin: 0 !important; line-height: 1.2; }
+  .memo-title-badge { display: inline-block; margin-top: 2px !important; padding: 0 6px; background: #2c1810; color: #fff; font-size: 8px; font-weight: 700; border-radius: 8px; }
+  .memo-info-grid { display: flex; justify-content: space-between; gap: 6px; margin: 4px 0 !important; font-size: ${isThermal ? '7px' : '9px'}; line-height: 1.25; }
+  .memo-info-box .lbl { color: #888; margin-right: 3px; }
   .memo-info-box.right { text-align: right; }
-  .memo-status { display: inline-block; margin-top: 1px; padding: 0 6px; border-radius: 6px; font-size: 0.65rem; font-weight: 700; }
+  .memo-status { display: inline-block; margin-top: 0; padding: 0 4px; border-radius: 4px; font-size: 8px; font-weight: 700; }
   .memo-status-paid { background: #e6f6ec; color: #1b7a3d; }
   .memo-status-due { background: #fdecea; color: #c0392b; }
-  table { width: 100%; border-collapse: collapse; margin: 4px 0 6px 0 !important; font-size: ${isThermal ? '8px' : '0.8rem'}; }
-  th { background: #f8f5f0; padding: ${isThermal ? '2px 3px' : '4px 6px'} !important; text-align: left; border-bottom: 1px solid #e8dfd3; font-size: 0.68rem; text-transform: uppercase; line-height: 1.2; }
-  td { padding: ${isThermal ? '2px 3px' : '3px 6px'} !important; border-bottom: 1px solid #f0e9df; line-height: 1.25; vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; margin: 2px 0 4px 0 !important; font-size: ${isThermal ? '7.5px' : '9px'}; }
+  th { background: #f8f5f0; padding: 2px 4px !important; text-align: left; border-bottom: 1px solid #e8dfd3; font-size: 8px; text-transform: uppercase; line-height: 1.15; }
+  td { padding: 1px 4px !important; border-bottom: 1px solid #f0e9df; line-height: 1.15; vertical-align: middle; }
   .c { text-align: center; } .r, .text-right { text-align: right; }
-  .memo-bottom { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
-  .memo-totals, .invoice-totals { margin-left: auto; width: ${isThermal ? '100%' : '230px'}; font-size: ${isThermal ? '10px' : '0.88rem'}; }
-  .memo-totals .row, .invoice-totals .row { display: flex; justify-content: space-between; padding: 2px 0; }
-  .memo-totals .row.grand, .invoice-totals .row.grand { font-size: ${isThermal ? '11px' : '1.08rem'}; font-weight: 700; border-top: 2px solid #2c1810; margin-top: 3px; padding-top: 5px; }
-  .discount-row, .due-row { color: #c0392b; }
+  .memo-bottom { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; }
+  .memo-notes { font-size: 8px; }
+  .memo-totals, .invoice-totals { margin-left: auto; width: ${isThermal ? '100%' : '180px'}; font-size: ${isThermal ? '8px' : '9px'}; }
+  .memo-totals .row, .invoice-totals .row { display: flex; justify-content: space-between; padding: 1px 0; line-height: 1.2; }
+  .memo-totals .row.grand, .invoice-totals .row.grand { font-size: ${isThermal ? '9px' : '10px'}; font-weight: 700; border-top: 1px solid #2c1810; margin-top: 2px; padding-top: 2px; }
+  .discount-row, .due-row, .prev-due-row { color: #c0392b; }
+  .total-due-row { color: #B91C1C; font-weight: 700; }
   .change-row { color: #1b7a3d; }
-  .memo-signatures { display: flex; justify-content: space-between; gap: 20px; margin-top: ${isThermal ? '12px' : '20px'}; }
-  .sig-box { flex: 1; text-align: center; font-size: 0.72rem; color: #888; }
-  .sig-line { border-top: 1px solid #ccc; margin: 0 auto 4px; width: 75%; padding-top: ${isThermal ? '12px' : '20px'}; }
-  .memo-footer, .invoice-footer { text-align: center; margin-top: 12px; padding-top: 8px; border-top: 1px dashed #e8dfd3; font-size: 0.78rem; color: #666; }
-  .memo-soft { font-size: 0.68rem; color: #aaa; margin-top: 2px; }
-  @page { margin: ${isThermal ? '2mm' : '8mm'}; }
+  .memo-signatures { display: flex; justify-content: space-between; gap: 12px; margin-top: ${isThermal ? '8px' : '10px'}; }
+  .sig-box { flex: 1; text-align: center; font-size: 8px; color: #888; }
+  .sig-line { border-top: 1px solid #ccc; margin: 0 auto 2px; width: 70%; padding-top: ${isThermal ? '8px' : '12px'}; }
+  .memo-footer, .invoice-footer { text-align: center; margin-top: 6px; padding-top: 4px; border-top: 1px dashed #e8dfd3; font-size: 8px; color: #666; }
+  .memo-soft { font-size: 7px; color: #aaa; margin-top: 1px; }
+  .memo-created-by { font-size: 8px; margin-top: 2px; }
+  @page { margin: ${isThermal ? '2mm' : '5mm'}; }
 </style>
 </head><body>${html}</body></html>`);
         doc.close();

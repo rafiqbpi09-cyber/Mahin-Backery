@@ -2374,12 +2374,12 @@ input, select, textarea {
 
 .invoice-header h1,
 .memo-header h1 {
-    font-size: 1.2rem;
-    margin: 0 0 2px;
+    font-size: 1.05rem;
+    margin: 0 0 1px;
     color: #2c1810;
     font-weight: 700;
     letter-spacing: 0.02em;
-    line-height: 1.2;
+    line-height: 1.15;
 }
 
 .memo-tagline {
@@ -2460,28 +2460,28 @@ input, select, textarea {
 .memo-table {
     width: 100%;
     border-collapse: collapse;
-    margin-bottom: 8px;
-    font-size: 0.8rem;
+    margin-bottom: 6px;
+    font-size: 0.72rem;
 }
 
 .invoice-table th,
 .memo-table th {
     background: #f8f5f0;
-    padding: 4px 6px;
+    padding: 2px 4px;
     text-align: left;
     border-bottom: 1px solid #e8dfd3;
-    font-size: 0.68rem;
+    font-size: 0.62rem;
     text-transform: uppercase;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.02em;
     color: #5a4638;
-    line-height: 1.2;
+    line-height: 1.15;
 }
 
 .invoice-table td,
 .memo-table td {
-    padding: 3px 6px;
+    padding: 1px 4px;
     border-bottom: 1px solid #f0e9df;
-    line-height: 1.25;
+    line-height: 1.15;
     vertical-align: middle;
 }
 
