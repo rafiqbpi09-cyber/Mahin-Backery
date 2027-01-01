@@ -67,9 +67,38 @@ const POS = {
         const current = select.value;
         select.innerHTML = '<option value="">Walk-in Customer</option>';
         customers.forEach(c => {
-            select.innerHTML += `<option value="${c.id}">${escapeHtml(c.name)}${c.mobile ? ' (' + c.mobile + ')' : ''}</option>`;
+            const due = Number(c.due) || 0;
+            const dueTag = due > 0 ? ` · বাকি ${Storage.formatCurrency(due)}` : '';
+            select.innerHTML += `<option value="${c.id}">${escapeHtml(c.name)}${c.mobile ? ' (' + c.mobile + ')' : ''}${dueTag}</option>`;
         });
         if (current) select.value = current;
+        if (!select.dataset.prevDueBound) {
+            select.dataset.prevDueBound = '1';
+            select.addEventListener('change', () => this.updateCustomerPrevDueHint());
+        }
+        this.updateCustomerPrevDueHint();
+    },
+
+    updateCustomerPrevDueHint() {
+        const hint = document.getElementById('posCustomerPrevDue');
+        const select = document.getElementById('posCustomer');
+        if (!hint || !select) return;
+        const id = select.value;
+        if (!id) {
+            hint.hidden = true;
+            hint.textContent = '';
+            return;
+        }
+        const cust = Storage.getArray(Storage.KEYS.CUSTOMERS).find(c => c.id === id);
+        const due = cust ? (Number(cust.due) || 0) : 0;
+        const isBn = (window.i18n ? i18n.getCurrentLang() : 'bn') === 'bn';
+        if (due > 0) {
+            hint.hidden = false;
+            hint.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${isBn ? 'পূর্বের বাকি' : 'Previous due'}: <strong>${Storage.formatCurrency(due)}</strong>`;
+        } else {
+            hint.hidden = true;
+            hint.textContent = '';
+        }
     },
 
     renderCategoryTabs() {
@@ -512,11 +541,22 @@ const POS = {
                 : 'No customer selected. Due will be saved as Walk-in. Continue?');
             if (!ok) return;
         }
+        // Capture previous outstanding due BEFORE this sale updates balance
+        let previousDue = 0;
+        let previousAdvance = 0;
         if (customerId) {
             const customers = Storage.getArray(Storage.KEYS.CUSTOMERS);
             const cust = customers.find(c => c.id === customerId);
-            if (cust) customerName = cust.name;
+            if (cust) {
+                customerName = cust.name;
+                previousDue = Math.max(0, Number(cust.due) || 0);
+                previousAdvance = Math.max(0, Number(cust.advance) || 0);
+            }
         }
+        // This bill's new due + previous remaining after any overpay logic shown on memo:
+        // simple display: previousDue (before sale), thisDue (this invoice), totalDue after = previousDue + thisDue
+        // (actual ledger may reduce previousDue if paid > bill — we recompute after update below)
+        const thisDue = totals.due;
 
         const invoiceNo = this.generateInvoiceNo();
         const now = new Date().toISOString();
@@ -541,6 +581,9 @@ const POS = {
             paidAmount: totals.paid,
             dueAmount: totals.due,
             changeAmount: totals.change || 0,
+            previousDue: previousDue,
+            previousAdvance: previousAdvance,
+            totalDueAfter: previousDue + thisDue, // updated after customer ledger if needed
             paymentMethod: this.paymentMethod,
             paymentRef: payRef,
             status: totals.due > 0 ? 'due' : 'paid',
@@ -618,6 +661,18 @@ const POS = {
                 c.lastPurchaseDate = now;
                 customers[cIdx] = c;
                 Storage.saveData(Storage.KEYS.CUSTOMERS, customers);
+                // Sync memo totals with actual ledger after this sale
+                sale.totalDueAfter = Math.max(0, Number(c.due) || 0);
+                sale.totalAdvanceAfter = Math.max(0, Number(c.advance) || 0);
+                // Persist updated sale fields
+                const salesUpd = Storage.getArray(Storage.KEYS.SALES);
+                const sIdx = salesUpd.findIndex(s => s.id === sale.id);
+                if (sIdx !== -1) {
+                    salesUpd[sIdx].previousDue = sale.previousDue;
+                    salesUpd[sIdx].totalDueAfter = sale.totalDueAfter;
+                    salesUpd[sIdx].totalAdvanceAfter = sale.totalAdvanceAfter;
+                    Storage.saveData(Storage.KEYS.SALES, salesUpd);
+                }
                 if (window.Customers) Customers.render();
             }
         }
@@ -678,13 +733,22 @@ const POS = {
             discount: isBn ? 'ডিসকাউন্ট' : 'Discount',
             grand: isBn ? 'সর্বমোট' : 'Grand Total',
             paid: isBn ? 'পরিশোধিত' : 'Paid',
-            due: isBn ? 'বাকি' : 'Due',
+            due: isBn ? 'এই মেমোর বাকি' : 'This bill due',
+            prevDue: isBn ? 'পূর্বের বাকি' : 'Previous due',
+            totalDue: isBn ? 'মোট বাকি' : 'Total due',
             change: isBn ? 'ফেরত' : 'Change',
             thanks: isBn ? 'আবার আসবেন!' : 'Thank you! Visit again!',
             signature: isBn ? 'বিক্রেতার স্বাক্ষর' : 'Seller Signature',
             customerSign: isBn ? 'গ্রাহকের স্বাক্ষর' : 'Customer Signature',
             items: isBn ? 'আইটেম' : 'Items'
         };
+
+        const prevDue = Math.max(0, Number(sale.previousDue) || 0);
+        const thisDue = Math.max(0, Number(sale.dueAmount) || 0);
+        const totalDueAfter = sale.totalDueAfter != null
+            ? Math.max(0, Number(sale.totalDueAfter) || 0)
+            : (prevDue + thisDue);
+        const showPrevDueBlock = sale.customerId && (prevDue > 0 || totalDueAfter > 0);
 
         const itemRows = sale.items.map((item, i) => `
             <tr>
@@ -764,8 +828,12 @@ const POS = {
                         ${sale.discount > 0 ? `<div class="row discount-row"><span>${L.discount}</span><span>− ${Storage.formatCurrency(sale.discount)}</span></div>` : ''}
                         <div class="row grand"><span>${L.grand}</span><span>${Storage.formatCurrency(sale.grandTotal)}</span></div>
                         <div class="row"><span>${L.paid}</span><span>${Storage.formatCurrency(sale.paidAmount)}</span></div>
-                        ${sale.dueAmount > 0 ? `<div class="row due-row"><span>${L.due}</span><span>${Storage.formatCurrency(sale.dueAmount)}</span></div>` : ''}
+                        ${thisDue > 0 ? `<div class="row due-row"><span>${L.due}</span><span>${Storage.formatCurrency(thisDue)}</span></div>` : ''}
                         ${changeAmt > 0 ? `<div class="row change-row"><span>${L.change}</span><span>${Storage.formatCurrency(changeAmt)}</span></div>` : ''}
+                        ${showPrevDueBlock ? `
+                        <div class="row prev-due-row"><span>${L.prevDue}</span><span>${Storage.formatCurrency(prevDue)}</span></div>
+                        <div class="row total-due-row"><span><strong>${L.totalDue}</strong></span><span><strong>${Storage.formatCurrency(totalDueAfter)}</strong></span></div>
+                        ` : ''}
                     </div>
                 </div>
 
@@ -951,6 +1019,14 @@ const POS = {
         }
         lines.push(`*${isBn ? 'সর্বমোট' : 'Grand Total'}: ${Storage.formatCurrency(sale.grandTotal)}*`);
         lines.push(`${isBn ? 'পরিশোধিত' : 'Paid'}: ${Storage.formatCurrency(sale.paidAmount)}`);
+        const prevDueT = Math.max(0, Number(sale.previousDue) || 0);
+        const thisDueT = Math.max(0, Number(sale.dueAmount) || 0);
+        const totalDueT = sale.totalDueAfter != null ? Math.max(0, Number(sale.totalDueAfter) || 0) : (prevDueT + thisDueT);
+        if (thisDueT > 0) lines.push(`${isBn ? 'এই মেমোর বাকি' : 'This bill due'}: ${Storage.formatCurrency(thisDueT)}`);
+        if (sale.customerId && (prevDueT > 0 || totalDueT > 0)) {
+            lines.push(`${isBn ? 'পূর্বের বাকি' : 'Previous due'}: ${Storage.formatCurrency(prevDueT)}`);
+            lines.push(`*${isBn ? 'মোট বাকি' : 'Total due'}: ${Storage.formatCurrency(totalDueT)}*`);
+        }
         if ((sale.dueAmount || 0) > 0) {
             lines.push(`*${isBn ? 'বাকি' : 'Due'}: ${Storage.formatCurrency(sale.dueAmount)}*`);
         }
